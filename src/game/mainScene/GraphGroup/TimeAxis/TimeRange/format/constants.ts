@@ -1,0 +1,199 @@
+import type { IntervalUnit } from "./type";
+
+export const INTERVAL_LEVELS: {
+  maxSpan: number;
+  level: number;
+  unit: IntervalUnit;
+  every: number;
+  formatOptions: Intl.DateTimeFormatOptions;
+}[] = [
+  {
+    maxSpan: 6_000,
+    level: 1,
+    unit: "second",
+    every: 1,
+    formatOptions: {
+      minute: "2-digit",
+      second: "2-digit",
+    },
+  },
+  {
+    maxSpan: 30_000,
+    level: 1,
+    unit: "second",
+    every: 5,
+    formatOptions: {
+      minute: "2-digit",
+      second: "2-digit",
+    },
+  },
+  {
+    maxSpan: 60_000,
+    level: 1,
+    unit: "second",
+    every: 10,
+    formatOptions: {
+      minute: "2-digit",
+      second: "2-digit",
+    },
+  },
+  {
+    maxSpan: 3 * 60_000,
+    level: 1,
+    unit: "second",
+    every: 30,
+    formatOptions: {
+      minute: "2-digit",
+      second: "2-digit",
+    },
+  },
+  {
+    maxSpan: 6 * 60_000,
+    level: 1,
+    unit: "minute",
+    every: 1,
+    formatOptions: {
+      hour: "2-digit",
+      minute: "2-digit",
+    },
+  },
+  {
+    maxSpan: 30 * 60_000,
+    level: 2,
+    unit: "minute",
+    every: 5,
+    formatOptions: {
+      hour: "2-digit",
+      minute: "2-digit",
+    },
+  },
+  {
+    maxSpan: 60 * 60_000,
+    level: 2,
+    unit: "minute",
+    every: 10,
+    formatOptions: {
+      hour: "2-digit",
+      minute: "2-digit",
+    },
+  },
+  {
+    maxSpan: 3 * 60 * 60_000,
+    level: 2,
+    unit: "minute",
+    every: 30,
+    formatOptions: {
+      hour: "2-digit",
+      minute: "2-digit",
+    },
+  },
+  {
+    maxSpan: 6 * 60 * 60_000,
+    level: 3,
+    unit: "hour",
+    every: 1,
+    formatOptions: {
+      day: "2-digit",
+      hour: "2-digit",
+    },
+  },
+  {
+    maxSpan: 12 * 60 * 60_000,
+    level: 3,
+    unit: "hour",
+    every: 2,
+    formatOptions: {
+      day: "2-digit",
+      hour: "2-digit",
+    },
+  },
+  {
+    maxSpan: 24 * 60 * 60_000,
+    level: 3,
+    unit: "hour",
+    every: 4,
+    formatOptions: {
+      day: "2-digit",
+      hour: "2-digit",
+    },
+  },
+  {
+    maxSpan: 3 * 24 * 60 * 60_000,
+    level: 3,
+    unit: "hour",
+    every: 12,
+    formatOptions: {
+      day: "2-digit",
+      hour: "2-digit",
+    },
+  },
+  {
+    maxSpan: 6 * 24 * 60 * 60_000,
+    level: 4,
+    unit: "day",
+    every: 1,
+    formatOptions: {
+      month: "short",
+      day: "2-digit",
+    },
+  },
+  {
+    maxSpan: 30 * 24 * 60 * 60_000,
+    level: 4,
+    unit: "day",
+    every: 5,
+    formatOptions: {
+      month: "short",
+      day: "2-digit",
+    },
+  },
+  {
+    maxSpan: 3 * 30 * 24 * 60 * 60_000,
+    level: 4,
+    unit: "day",
+    every: 15,
+    formatOptions: {
+      month: "short",
+      day: "2-digit",
+    },
+  },
+  {
+    maxSpan: 6 * 30 * 24 * 60 * 60_000,
+    level: 5,
+    unit: "month",
+    every: 1,
+    formatOptions: {
+      year: "numeric",
+      month: "short",
+    },
+  },
+  {
+    maxSpan: 12 * 30 * 24 * 60 * 60_000,
+    level: 5,
+    unit: "month",
+    every: 2,
+    formatOptions: {
+      year: "numeric",
+      month: "short",
+    },
+  },
+  {
+    maxSpan: 24 * 30 * 24 * 60 * 60_000,
+    level: 5,
+    unit: "month",
+    every: 4,
+    formatOptions: {
+      year: "numeric",
+      month: "short",
+    },
+  },
+  {
+    maxSpan: Infinity,
+    level: 6,
+    unit: "year",
+    every: 1,
+    formatOptions: {
+      year: "numeric",
+    },
+  },
+];
