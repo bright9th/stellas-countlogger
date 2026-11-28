@@ -1,0 +1,1 @@
+export const TIME_AXIS_LINE_STROKE_WIDTH = 1;

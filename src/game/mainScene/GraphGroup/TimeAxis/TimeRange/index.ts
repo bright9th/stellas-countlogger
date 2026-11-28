@@ -2,7 +2,13 @@ import { getDateLabelIntervals, type DateLabelInterval } from "./format";
 
 export class TimeRange {
   #startTimestamp = 0;
+  get startTimestamp() {
+    return this.#startTimestamp;
+  }
   #endTimestamp = 0;
+  get endTimestamp() {
+    return this.#endTimestamp;
+  }
 
   constructor() {
     // TODO test to remove

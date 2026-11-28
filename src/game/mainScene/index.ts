@@ -4,10 +4,13 @@ import { CContainer } from "../../shared/components/pixijs/Container";
 import { BackgroundPanel } from "./BackgroundPanel";
 import { COLORS } from "../../shared/constants/colors";
 import { GraphLabelGroup } from "./GraphLabelGroup";
+import { GraphGroup } from "./GraphGroup";
+import type { Ticker } from "pixi.js";
 
 export class MainScene extends CContainer {
   #backgroundPanel = new BackgroundPanel();
   #graphLabelGroup = new GraphLabelGroup();
+  #graphGroup = new GraphGroup();
   #graph = new CountGraph();
 
   constructor() {
@@ -27,15 +30,19 @@ export class MainScene extends CContainer {
     });
 
     // hierarchy
-    this.addChild(this.#backgroundPanel);
-    this.addChild(this.#graphLabelGroup);
-    this.addChild(this.#graph);
+    this.addChild(
+      this.#backgroundPanel,
+      this.#graphLabelGroup,
+      this.#graphGroup,
+      this.#graph
+    );
     void this.#loadData();
   }
 
   onResize() {
     this.#backgroundPanel.draw();
     this.#graphLabelGroup.update();
+    this.#graphGroup.update();
   }
 
   async #loadData(): Promise<void> {
