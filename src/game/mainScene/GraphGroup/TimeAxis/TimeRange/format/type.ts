@@ -1,3 +1,8 @@
+export type DateLabelInterval = {
+  timestamp: number;
+  label: string;
+};
+
 export type IntervalUnit =
   "second" | "minute" | "hour" | "day" | "month" | "year";
 

@@ -1,29 +1,61 @@
 import { INTERVAL_DENSITY_MULTIPLIER } from "./constants";
-import { generateDateIntervals } from "./dateIntervals";
 import { getLabelIntervalLevel } from "./labelInterval";
+import { getFormatter } from "./formatter";
+import type { DateLabelInterval } from "./type";
+import { forEachTimestampInterval } from "./timestampIntervals";
 
-export type DateLabelInterval = {
-  date: Date;
-  label: string;
-};
+// HACK due to hardcoded shared caches, every function downstream can only be called by 1 concurrent process
+// and returned data will be modified if object lifecycle reference stays up until the next function call
+// TLDR it's not thread-safe, nor can it be used by multiple components simultaneously
+const intervalsCache: DateLabelInterval[] = [];
 
 export function getDateLabelIntervals(
-  start: Date,
-  end: Date
-): DateLabelInterval[] {
-  const span = end.getTime() - start.getTime();
+  startTimestamp: number,
+  endTimestamp: number
+): ReadonlyArray<Readonly<DateLabelInterval>> {
+  const span = endTimestamp - startTimestamp;
+
   const interval = getLabelIntervalLevel(span / INTERVAL_DENSITY_MULTIPLIER);
-  const dates = interval ? generateDateIntervals(start, end, interval) : [];
 
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: "UTC",
-    ...interval?.formatOptions,
-  });
+  if (
+    !interval ||
+    !Number.isFinite(startTimestamp) ||
+    !Number.isFinite(endTimestamp) ||
+    startTimestamp > endTimestamp
+  ) {
+    intervalsCache.length = 0;
+    return intervalsCache;
+  }
 
-  return dates.map((date) => {
-    return {
-      date,
-      label: formatter.format(date),
-    };
-  });
+  const formatter = getFormatter(interval.level, interval.formatOptions);
+
+  let cacheIndex = 0;
+
+  forEachTimestampInterval(
+    startTimestamp,
+    endTimestamp,
+    interval,
+    (timestamp) => {
+      // remove old elements
+      while (
+        cacheIndex < intervalsCache.length &&
+        intervalsCache[cacheIndex].timestamp < timestamp
+      ) {
+        intervalsCache.splice(cacheIndex, 1);
+      }
+      // insert new elements
+      if (
+        cacheIndex >= intervalsCache.length ||
+        intervalsCache[cacheIndex].timestamp !== timestamp
+      ) {
+        intervalsCache.splice(cacheIndex, 0, {
+          timestamp,
+          label: formatter.format(timestamp),
+        });
+      }
+      cacheIndex++;
+    }
+  );
+
+  return intervalsCache;
 }

@@ -1,6 +1,6 @@
 import type { IntervalUnit } from "./type";
 
-export const INTERVAL_LEVELS: {
+export const INTERVAL_LEVELS: readonly {
   maxSpan: number;
   level: number;
   unit: IntervalUnit;
@@ -19,7 +19,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 30_000,
-    level: 1,
+    level: 2,
     unit: "second",
     every: 5,
     formatOptions: {
@@ -29,7 +29,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 60_000,
-    level: 1,
+    level: 3,
     unit: "second",
     every: 10,
     formatOptions: {
@@ -39,7 +39,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 3 * 60_000,
-    level: 1,
+    level: 4,
     unit: "second",
     every: 30,
     formatOptions: {
@@ -49,7 +49,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 6 * 60_000,
-    level: 1,
+    level: 5,
     unit: "minute",
     every: 1,
     formatOptions: {
@@ -59,7 +59,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 30 * 60_000,
-    level: 2,
+    level: 6,
     unit: "minute",
     every: 5,
     formatOptions: {
@@ -69,7 +69,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 60 * 60_000,
-    level: 2,
+    level: 7,
     unit: "minute",
     every: 10,
     formatOptions: {
@@ -79,7 +79,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 3 * 60 * 60_000,
-    level: 2,
+    level: 8,
     unit: "minute",
     every: 30,
     formatOptions: {
@@ -89,7 +89,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 6 * 60 * 60_000,
-    level: 3,
+    level: 9,
     unit: "hour",
     every: 1,
     formatOptions: {
@@ -99,7 +99,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 12 * 60 * 60_000,
-    level: 3,
+    level: 10,
     unit: "hour",
     every: 2,
     formatOptions: {
@@ -109,7 +109,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 24 * 60 * 60_000,
-    level: 3,
+    level: 11,
     unit: "hour",
     every: 4,
     formatOptions: {
@@ -119,7 +119,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 3 * 24 * 60 * 60_000,
-    level: 3,
+    level: 12,
     unit: "hour",
     every: 12,
     formatOptions: {
@@ -129,7 +129,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 6 * 24 * 60 * 60_000,
-    level: 4,
+    level: 13,
     unit: "day",
     every: 1,
     formatOptions: {
@@ -139,7 +139,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 30 * 24 * 60 * 60_000,
-    level: 4,
+    level: 14,
     unit: "day",
     every: 5,
     formatOptions: {
@@ -149,7 +149,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 3 * 30 * 24 * 60 * 60_000,
-    level: 4,
+    level: 15,
     unit: "day",
     every: 15,
     formatOptions: {
@@ -159,7 +159,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 6 * 30 * 24 * 60 * 60_000,
-    level: 5,
+    level: 16,
     unit: "month",
     every: 1,
     formatOptions: {
@@ -169,7 +169,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 12 * 30 * 24 * 60 * 60_000,
-    level: 5,
+    level: 17,
     unit: "month",
     every: 2,
     formatOptions: {
@@ -179,7 +179,7 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: 24 * 30 * 24 * 60 * 60_000,
-    level: 5,
+    level: 18,
     unit: "month",
     every: 4,
     formatOptions: {
@@ -189,13 +189,13 @@ export const INTERVAL_LEVELS: {
   },
   {
     maxSpan: Infinity,
-    level: 6,
+    level: 19,
     unit: "year",
     every: 1,
     formatOptions: {
       year: "numeric",
     },
   },
-];
+] as const;
 
 export const INTERVAL_DENSITY_MULTIPLIER = 3;

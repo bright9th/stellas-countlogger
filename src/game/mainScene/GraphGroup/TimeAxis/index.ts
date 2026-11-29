@@ -66,7 +66,7 @@ export class TimeAxis extends Container {
 
     const startTimestamp = this.timeRange.startTimestamp;
     const endTimestamp = this.timeRange.endTimestamp;
-    const intervals = this.timeRange.getCurrentIntervalLabel();
+    const intervals = this.timeRange.getCurrentLabelIntervals();
 
     this.#graphics.clear();
     this.removeChild(...this.#texts);
@@ -90,9 +90,8 @@ export class TimeAxis extends Container {
     // let shortestDistancePx = Number.MAX_SAFE_INTEGER;
 
     for (let i = 0; i < intervals.length; i++) {
-      const { date, label } = intervals[i];
-      const t =
-        (date.getTime() - startTimestamp) / (endTimestamp - startTimestamp);
+      const { timestamp, label } = intervals[i];
+      const t = (timestamp - startTimestamp) / (endTimestamp - startTimestamp);
       const currentX = MathUtils.lerp(
         centreX - DESIGN_WIDTH / 2,
         centreX + DESIGN_WIDTH / 2,

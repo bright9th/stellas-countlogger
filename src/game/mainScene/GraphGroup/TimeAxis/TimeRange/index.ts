@@ -1,4 +1,5 @@
-import { getDateLabelIntervals, type DateLabelInterval } from "./format";
+import { getDateLabelIntervals } from "./format";
+import type { DateLabelInterval } from "./format/type";
 
 export class TimeRange {
   startTimestamp = 0;
@@ -10,10 +11,7 @@ export class TimeRange {
     this.endTimestamp = Date.UTC(2026, 0, 1);
   }
 
-  getCurrentIntervalLabel(): DateLabelInterval[] {
-    return getDateLabelIntervals(
-      new Date(this.startTimestamp),
-      new Date(this.endTimestamp)
-    );
+  getCurrentLabelIntervals(): ReadonlyArray<Readonly<DateLabelInterval>> {
+    return getDateLabelIntervals(this.startTimestamp, this.endTimestamp);
   }
 }

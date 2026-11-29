@@ -6,14 +6,5 @@ export function getLabelIntervalLevel(span: number): IntervalLabelLevel | null {
     return null;
   }
 
-  const config = INTERVAL_LEVELS.find(({ maxSpan }) => span < maxSpan);
-
-  if (!config) return null;
-
-  return {
-    level: config.level,
-    unit: config.unit,
-    every: config.every,
-    formatOptions: config.formatOptions,
-  };
+  return INTERVAL_LEVELS.find(({ maxSpan }) => span < maxSpan) ?? null;
 }
