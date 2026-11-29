@@ -1,10 +1,10 @@
-type AnimatorFunction = (
+type NumberAnimatorFunction = (
   startValue: number,
   targetValue: number,
   t: number
 ) => number; // return currentValue
 
-export class Animator {
+export class NumberAnimator {
   #frameId: number | null = null;
   #startTime: number | null = null;
   get hasAnimation() {
@@ -43,9 +43,9 @@ export class Animator {
   get targetValue() {
     return this.#targetValue;
   }
-  #func: AnimatorFunction | null = null;
+  #func: NumberAnimatorFunction | null = null;
 
-  setFunc(func: AnimatorFunction) {
+  setFunc(func: NumberAnimatorFunction) {
     if (this.hasAnimation)
       throw new Error(
         "Animation session currently exists. Cannot set new function."

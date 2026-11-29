@@ -20,7 +20,7 @@ import {
 } from "./constants";
 import { DESIGN_WIDTH } from "../../../../shared/constants/canvas";
 import { CContainer } from "../../../../shared/components/pixijs/Container";
-import { Animator } from "../../../../shared/Animator";
+import { NumberAnimator } from "../../../../shared/NumberAnimator";
 
 export class TimeAxis extends CContainer {
   readonly #hitArea = new Rectangle();
@@ -30,7 +30,7 @@ export class TimeAxis extends CContainer {
 
   readonly timeRange = new TimeRange();
 
-  #scrollAnimator: Animator = new Animator();
+  #scrollAnimator: NumberAnimator = new NumberAnimator();
 
   constructor() {
     super();

@@ -10,7 +10,7 @@ import {
 } from "./constants";
 import { MathUtils } from "../../../shared/MathUtils";
 import { Easing } from "../../../shared/MathUtils/Easing";
-import { Animator } from "../../../shared/Animator";
+import { NumberAnimator } from "../../../shared/NumberAnimator";
 
 export class TimeDetailGroup extends Container {
   readonly #box = new Graphics();
@@ -33,7 +33,7 @@ export class TimeDetailGroup extends Container {
     return this.#detailStaticWidth;
   }
 
-  readonly #widthAnimator = new Animator();
+  readonly #widthAnimator = new NumberAnimator();
 
   constructor() {
     super();

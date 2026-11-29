@@ -4,7 +4,7 @@ import { PANEL_PADDING } from "../constants";
 import fitTextToHeight from "../../../shared/components/pixijs/Text/fitTextToHeight";
 import { TimeDetailGroup } from "./TimeDetailGroup";
 import { DETAIL_BOX_ANIMATION_MS, TIME_DETAIL_GROUP_GAP } from "./constants";
-import { Animator } from "../../../shared/Animator";
+import { NumberAnimator } from "../../../shared/NumberAnimator";
 import { MathUtils } from "../../../shared/MathUtils";
 import { Easing } from "../../../shared/MathUtils/Easing";
 
@@ -25,9 +25,9 @@ export class GraphLabelGroup extends Container {
   });
   readonly #timeDetailGroup = new TimeDetailGroup();
 
-  readonly #timeTextPositionAnimator = new Animator();
-  readonly #timeDetailPositionAnimator = new Animator();
-  readonly #timeDetailScaleAnimator = new Animator();
+  readonly #timeTextPositionAnimator = new NumberAnimator();
+  readonly #timeDetailPositionAnimator = new NumberAnimator();
+  readonly #timeDetailScaleAnimator = new NumberAnimator();
 
   constructor() {
     super();
