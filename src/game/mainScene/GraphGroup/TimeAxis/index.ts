@@ -69,8 +69,6 @@ export class TimeAxis extends Container {
     const intervals = this.timeRange.getCurrentLabelIntervals();
 
     this.#graphics.clear();
-    this.removeChild(...this.#texts);
-    this.#texts.length = 0;
 
     while (this.#texts.length < intervals.length) {
       const text = new Text({
@@ -103,6 +101,7 @@ export class TimeAxis extends Container {
       // lastX = currentX;
 
       const text = this.#texts[i];
+      text.visible = false;
       text.text = label;
       text.anchor.set(0, 1);
       text.rotation = 0;

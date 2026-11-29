@@ -8,6 +8,7 @@ import { forEachTimestampInterval } from "./timestampIntervals";
 // and returned data will be modified if object lifecycle reference stays up until the next function call
 // TLDR it's not thread-safe, nor can it be used by multiple components simultaneously
 const intervalsCache: DateLabelInterval[] = [];
+let intervalLevelCache = 0;
 
 export function getDateLabelIntervals(
   startTimestamp: number,
@@ -29,6 +30,7 @@ export function getDateLabelIntervals(
 
   const formatter = getFormatter(interval.level, interval.formatOptions);
 
+  if (intervalLevelCache !== interval.level) intervalsCache.length = 0;
   let cacheIndex = 0;
 
   forEachTimestampInterval(
@@ -56,6 +58,8 @@ export function getDateLabelIntervals(
       cacheIndex++;
     }
   );
+
+  intervalLevelCache = interval.level;
 
   return intervalsCache;
 }
