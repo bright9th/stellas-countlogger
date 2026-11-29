@@ -30,6 +30,7 @@ export class MainScene extends CContainer {
     });
 
     // hierarchy
+    this.#graph.alpha = 0;
     this.addChild(
       this.#backgroundPanel,
       this.#graphLabelGroup,

@@ -3,7 +3,7 @@ import { DESIGN_HEIGHT, DESIGN_WIDTH } from "./shared/constants/canvas";
 
 function init(game: Game) {
   function resize() {
-    const scale = Math.min(
+    const scale = Math.max(
       window.innerWidth / DESIGN_WIDTH,
       window.innerHeight / DESIGN_HEIGHT
     );

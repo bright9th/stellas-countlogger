@@ -1,1 +1,3 @@
 export const TIME_AXIS_LINE_STROKE_WIDTH = 1;
+export const TIME_AXIS_LABEL_PADDING = 4;
+export const TIME_AXIS_LABEL_FONTSIZE = 12;

@@ -197,3 +197,5 @@ export const INTERVAL_LEVELS: {
     },
   },
 ];
+
+export const INTERVAL_DENSITY_MULTIPLIER = 3;

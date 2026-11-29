@@ -58,7 +58,22 @@ function addInterval(date: Date, unit: IntervalUnit, every: number): Date {
       result.setUTCHours(result.getUTCHours() + every);
       break;
     case "day":
+      const year = result.getUTCFullYear();
+      const month = result.getUTCMonth();
       result.setUTCDate(result.getUTCDate() + every);
+      if (month < result.getUTCMonth() || year < result.getUTCFullYear()) {
+        result.setUTCDate(1);
+      } else if (every > 3) {
+        const check = new Date(result);
+        check.setUTCDate(check.getUTCDate() + every);
+        if (
+          (month < check.getUTCMonth() || year < check.getUTCFullYear()) &&
+          check.getUTCDate() > every / 2
+        ) {
+          result.setUTCDate(1);
+          result.setUTCMonth(month + 1);
+        }
+      }
       break;
     case "month":
       result.setUTCMonth(result.getUTCMonth() + every);
