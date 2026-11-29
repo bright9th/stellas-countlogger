@@ -1,4 +1,4 @@
-import { generateDateIntervals } from "./DateIntervals";
+import { generateDateIntervals } from "./dateIntervals";
 import { getLabelIntervalLevel } from "./labelInterval";
 
 export type DateLabelInterval = {
@@ -17,6 +17,7 @@ export function getDateLabelIntervals(
   const dates = interval ? generateDateIntervals(start, end, interval) : [];
 
   const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
     ...interval?.formatOptions,
   });
 

@@ -34,16 +34,9 @@ export class TimeAxis extends Container {
     this.removeChild(...this.#texts);
     this.#texts.length = 0;
 
-    for (const { date, label } of intervals) {
-      const t =
-        (date.getTime() - startTimestamp) / (endTimestamp - startTimestamp);
-      const currentX = MathUtils.lerp(panelLeftX, panelRightX, t);
-      this.#graphics
-        .moveTo(currentX, panelTopY)
-        .lineTo(currentX, panelBottomY)
-        .stroke({ width: TIME_AXIS_LINE_STROKE_WIDTH, color: COLORS.accent });
+    while (this.#texts.length < intervals.length) {
       const text = new Text({
-        text: label,
+        text: "",
         style: {
           fontFamily: "sans-serif",
           fontSize: 16,
@@ -51,9 +44,30 @@ export class TimeAxis extends Container {
         },
       });
       text.anchor.set(0, 1);
-      text.position.set(currentX, panelBottomY);
       this.#texts.push(text);
       this.addChild(text);
+    }
+
+    for (let i = 0; i < intervals.length; i++) {
+      const { date, label } = intervals[i];
+      const t =
+        (date.getTime() - startTimestamp) / (endTimestamp - startTimestamp);
+      const currentX = MathUtils.lerp(panelLeftX, panelRightX, t);
+
+      this.#graphics
+        .moveTo(currentX, panelTopY)
+        .lineTo(currentX, panelBottomY)
+        .stroke({ width: TIME_AXIS_LINE_STROKE_WIDTH, color: COLORS.accent });
+
+      const text = this.#texts[i];
+      text.text = label;
+      text.position.set(currentX, panelBottomY);
+      text.visible = true;
+    }
+
+    // hide unused instances
+    for (let i = intervals.length; i < this.#texts.length; i++) {
+      this.#texts[i].visible = false;
     }
   }
 }

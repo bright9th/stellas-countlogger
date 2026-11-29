@@ -5,35 +5,39 @@ function floorDate(date: Date, unit: IntervalUnit, every: number): Date {
 
   switch (unit) {
     case "second":
-      result.setMilliseconds(0);
-      result.setSeconds(Math.floor(result.getSeconds() / every) * every);
+      result.setUTCMilliseconds(0);
+      result.setUTCSeconds(Math.floor(result.getUTCSeconds() / every) * every);
       break;
 
     case "minute":
-      result.setSeconds(0, 0);
-      result.setMinutes(Math.floor(result.getMinutes() / every) * every);
+      result.setUTCSeconds(0, 0);
+      result.setUTCMinutes(Math.floor(result.getUTCMinutes() / every) * every);
       break;
 
     case "hour":
-      result.setMinutes(0, 0, 0);
-      result.setHours(Math.floor(result.getHours() / every) * every);
+      result.setUTCMinutes(0, 0, 0);
+      result.setUTCHours(Math.floor(result.getUTCHours() / every) * every);
       break;
 
     case "day":
-      result.setHours(0, 0, 0, 0);
-      result.setDate(Math.floor((result.getDate() - 1) / every) * every + 1);
+      result.setUTCHours(0, 0, 0, 0);
+      result.setUTCDate(
+        Math.floor((result.getUTCDate() - 1) / every) * every + 1
+      );
       break;
 
     case "month":
-      result.setDate(1);
-      result.setHours(0, 0, 0, 0);
-      result.setMonth(Math.floor(result.getMonth() / every) * every);
+      result.setUTCDate(1);
+      result.setUTCHours(0, 0, 0, 0);
+      result.setUTCMonth(Math.floor(result.getUTCMonth() / every) * every);
       break;
 
     case "year":
-      result.setMonth(0, 1);
-      result.setHours(0, 0, 0, 0);
-      result.setFullYear(Math.floor(result.getFullYear() / every) * every);
+      result.setUTCMonth(0, 1);
+      result.setUTCHours(0, 0, 0, 0);
+      result.setUTCFullYear(
+        Math.floor(result.getUTCFullYear() / every) * every
+      );
       break;
   }
 
@@ -45,22 +49,22 @@ function addInterval(date: Date, unit: IntervalUnit, every: number): Date {
 
   switch (unit) {
     case "second":
-      result.setSeconds(result.getSeconds() + every);
+      result.setUTCSeconds(result.getUTCSeconds() + every);
       break;
     case "minute":
-      result.setMinutes(result.getMinutes() + every);
+      result.setUTCMinutes(result.getUTCMinutes() + every);
       break;
     case "hour":
-      result.setHours(result.getHours() + every);
+      result.setUTCHours(result.getUTCHours() + every);
       break;
     case "day":
-      result.setDate(result.getDate() + every);
+      result.setUTCDate(result.getUTCDate() + every);
       break;
     case "month":
-      result.setMonth(result.getMonth() + every);
+      result.setUTCMonth(result.getUTCMonth() + every);
       break;
     case "year":
-      result.setFullYear(result.getFullYear() + every);
+      result.setUTCFullYear(result.getUTCFullYear() + every);
       break;
   }
 
