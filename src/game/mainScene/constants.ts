@@ -1,1 +1,1 @@
-export const PANEL_PADDING = 40; // px
+export const PANEL_PADDING = 60; // px

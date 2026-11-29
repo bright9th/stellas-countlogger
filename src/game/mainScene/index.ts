@@ -40,10 +40,13 @@ export class MainScene extends CContainer {
     void this.#loadData();
   }
 
+  protected onUpdate(ticker: Ticker): void {
+    this.#graphGroup.update(ticker);
+  }
+
   onResize() {
     this.#backgroundPanel.draw();
     this.#graphLabelGroup.update();
-    this.#graphGroup.update();
   }
 
   async #loadData(): Promise<void> {

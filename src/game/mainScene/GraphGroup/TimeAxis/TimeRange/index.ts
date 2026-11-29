@@ -11,7 +11,13 @@ export class TimeRange {
     this.endTimestamp = Date.UTC(2026, 0, 1);
   }
 
-  getCurrentLabelIntervals(): ReadonlyArray<Readonly<DateLabelInterval>> {
-    return getDateLabelIntervals(this.startTimestamp, this.endTimestamp);
+  getCurrentLabelIntervals(
+    primary: boolean = true
+  ): ReadonlyArray<Readonly<DateLabelInterval>> {
+    return getDateLabelIntervals(
+      this.startTimestamp,
+      this.endTimestamp,
+      primary ? -1 : 0
+    );
   }
 }

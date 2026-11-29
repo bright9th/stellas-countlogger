@@ -1,23 +1,29 @@
 import { Graphics, Ticker } from "pixi.js";
 import { COLORS } from "../../shared/constants/colors";
 import { CContainer } from "../../shared/components/pixijs/Container";
+import { DESIGN_HEIGHT, DESIGN_WIDTH } from "../../shared/constants/canvas";
+import { SPINNER_WIDTH } from "./constants";
 
 export class LoadingScene extends CContainer {
-  #player: Graphics;
+  #spinner: Graphics;
 
   constructor() {
     super();
 
-    this.#player = new Graphics()
-      .rect(-25, -25, 50, 50)
+    this.#spinner = new Graphics()
+      .rect(
+        -SPINNER_WIDTH / 2,
+        -SPINNER_WIDTH / 2,
+        SPINNER_WIDTH,
+        SPINNER_WIDTH
+      )
       .fill(COLORS.foreground);
 
-    this.#player.position.set(640, 360);
-
-    this.addChild(this.#player);
+    this.addChild(this.#spinner);
   }
 
-  protected override onUpdate(ticker: Ticker): void {
-    this.#player.rotation += 0.02 * ticker.deltaTime;
+  protected onUpdate(ticker: Ticker): void {
+    this.#spinner.position.set(DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2);
+    this.#spinner.rotation += 0.02 * ticker.deltaTime;
   }
 }

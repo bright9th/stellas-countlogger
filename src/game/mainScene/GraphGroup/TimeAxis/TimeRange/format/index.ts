@@ -8,15 +8,35 @@ import { forEachTimestampInterval } from "./timestampIntervals";
 // and returned data will be modified if object lifecycle reference stays up until the next function call
 // TLDR it's not thread-safe, nor can it be used by multiple components simultaneously
 const intervalsCache: DateLabelInterval[] = [];
+const offsetIntervalsCache: DateLabelInterval[] = [];
 let intervalLevelCache = 0;
+let offsetIntervalLevelCache = 0;
+
+const currentIntervalLevelCache = {
+  get: (isOffset: boolean) => {
+    return isOffset ? offsetIntervalLevelCache : intervalLevelCache;
+  },
+  set: (value: number, isOffset: boolean) => {
+    if (isOffset) offsetIntervalLevelCache = value;
+    else intervalLevelCache = value;
+  },
+};
 
 export function getDateLabelIntervals(
   startTimestamp: number,
-  endTimestamp: number
+  endTimestamp: number,
+  intervalLevelOffset?: number
 ): ReadonlyArray<Readonly<DateLabelInterval>> {
+  const currentIntervalsCache = intervalLevelOffset
+    ? offsetIntervalsCache
+    : intervalsCache;
+
   const span = endTimestamp - startTimestamp;
 
-  const interval = getLabelIntervalLevel(span / INTERVAL_DENSITY_MULTIPLIER);
+  const interval = getLabelIntervalLevel(
+    span / INTERVAL_DENSITY_MULTIPLIER,
+    intervalLevelOffset
+  );
 
   if (
     !interval ||
@@ -24,13 +44,14 @@ export function getDateLabelIntervals(
     !Number.isFinite(endTimestamp) ||
     startTimestamp > endTimestamp
   ) {
-    intervalsCache.length = 0;
-    return intervalsCache;
+    currentIntervalsCache.length = 0;
+    return currentIntervalsCache;
   }
 
   const formatter = getFormatter(interval.level, interval.formatOptions);
 
-  if (intervalLevelCache !== interval.level) intervalsCache.length = 0;
+  if (currentIntervalLevelCache.get(!!intervalLevelOffset) !== interval.level)
+    currentIntervalsCache.length = 0;
   let cacheIndex = 0;
 
   forEachTimestampInterval(
@@ -40,17 +61,17 @@ export function getDateLabelIntervals(
     (timestamp) => {
       // remove old elements
       while (
-        cacheIndex < intervalsCache.length &&
-        intervalsCache[cacheIndex].timestamp < timestamp
+        cacheIndex < currentIntervalsCache.length &&
+        currentIntervalsCache[cacheIndex].timestamp < timestamp
       ) {
-        intervalsCache.splice(cacheIndex, 1);
+        currentIntervalsCache.splice(cacheIndex, 1);
       }
       // insert new elements
       if (
-        cacheIndex >= intervalsCache.length ||
-        intervalsCache[cacheIndex].timestamp !== timestamp
+        cacheIndex >= currentIntervalsCache.length ||
+        currentIntervalsCache[cacheIndex].timestamp !== timestamp
       ) {
-        intervalsCache.splice(cacheIndex, 0, {
+        currentIntervalsCache.splice(cacheIndex, 0, {
           timestamp,
           label: formatter.format(timestamp),
         });
@@ -59,7 +80,7 @@ export function getDateLabelIntervals(
     }
   );
 
-  intervalLevelCache = interval.level;
+  currentIntervalLevelCache.set(interval.level, !!intervalLevelOffset);
 
-  return intervalsCache;
+  return currentIntervalsCache;
 }

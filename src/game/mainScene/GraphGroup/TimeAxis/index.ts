@@ -1,16 +1,20 @@
-import { Container, Graphics, Text } from "pixi.js";
+import { Graphics, Text, Ticker } from "pixi.js";
 import { TimeRange } from "./TimeRange";
 import { PANEL_PADDING } from "../../constants";
 import { MathUtils } from "../../../../shared/MathUtils";
 import {
   TIME_AXIS_LABEL_FONTSIZE,
   TIME_AXIS_LABEL_PADDING,
-  TIME_AXIS_LINE_STROKE_WIDTH,
+  TIME_AXIS_LINE_COLOR,
+  TIME_AXIS_LINE_STROKE_WIDTH_PRIMARY,
+  TIME_AXIS_LINE_STROKE_WIDTH_SECONDARY,
+  TIME_AXIS_TEXT_COLOR,
+  TIME_AXIS_TEXTBOX_COLOR,
 } from "./constants";
-import { COLORS } from "../../../../shared/constants/colors";
 import { DESIGN_WIDTH } from "../../../../shared/constants/canvas";
+import { CContainer } from "../../../../shared/components/pixijs/Container";
 
-export class TimeAxis extends Container {
+export class TimeAxis extends CContainer {
   readonly #graphics = new Graphics();
   readonly #mask = new Graphics();
   readonly #texts: Text[] = [];
@@ -22,30 +26,16 @@ export class TimeAxis extends Container {
 
     this.#graphics.mask = this.#mask;
     this.addChild(this.#graphics, this.#mask);
-    this.update();
-
-    let lastNow = performance.now();
-    let now;
-    let frameId;
-
-    const frame = () => {
-      now = performance.now();
-      const diff = this.timeRange.endTimestamp - this.timeRange.startTimestamp;
-      if (diff < 1000) {
-        cancelAnimationFrame(frameId!);
-        return;
-      }
-      const offset = (diff / 10000) * (now - lastNow);
-      this.timeRange.startTimestamp += offset;
-      this.timeRange.endTimestamp -= offset;
-      this.update();
-      lastNow = now;
-      frameId = requestAnimationFrame(frame);
-    };
-    frameId = requestAnimationFrame(frame);
   }
 
-  update() {
+  protected onUpdate(ticker: Ticker) {
+    const diff = this.timeRange.endTimestamp - this.timeRange.startTimestamp;
+    if (diff > 5000) {
+      const offset = (diff / 5000) * ticker.deltaMS;
+      this.timeRange.startTimestamp += offset;
+      this.timeRange.endTimestamp -= offset;
+    }
+
     const topLeftPosition = globalThis.App.game!.topLeftPosition;
     const bottomRightPosition = globalThis.App.game!.bottomRightPosition;
     const panelLeftX = topLeftPosition.x + PANEL_PADDING;
@@ -66,17 +56,40 @@ export class TimeAxis extends Container {
 
     const startTimestamp = this.timeRange.startTimestamp;
     const endTimestamp = this.timeRange.endTimestamp;
-    const intervals = this.timeRange.getCurrentLabelIntervals();
+    const primaryIntervals = this.timeRange.getCurrentLabelIntervals(false);
+    const secondaryIntervals = this.timeRange.getCurrentLabelIntervals(true);
 
     this.#graphics.clear();
 
-    while (this.#texts.length < intervals.length) {
+    let t;
+    let currentX;
+
+    for (let i = 0; i < secondaryIntervals.length; i++) {
+      const { timestamp } = secondaryIntervals[i];
+      t = (timestamp - startTimestamp) / (endTimestamp - startTimestamp);
+      currentX = MathUtils.lerp(
+        centreX - DESIGN_WIDTH / 2,
+        centreX + DESIGN_WIDTH / 2,
+        t
+      );
+      if (currentX < panelLeftX || currentX > panelRightX) continue;
+      // vertical line
+      this.#graphics
+        .moveTo(currentX, panelTopY)
+        .lineTo(currentX, panelBottomY)
+        .stroke({
+          width: TIME_AXIS_LINE_STROKE_WIDTH_SECONDARY,
+          color: TIME_AXIS_LINE_COLOR,
+        });
+    }
+
+    while (this.#texts.length < primaryIntervals.length) {
       const text = new Text({
         text: "",
         style: {
           fontFamily: "sans-serif",
           fontSize: TIME_AXIS_LABEL_FONTSIZE,
-          fill: COLORS.dark,
+          fill: TIME_AXIS_TEXT_COLOR,
         },
       });
       text.mask = this.#mask;
@@ -87,10 +100,10 @@ export class TimeAxis extends Container {
     // let lastX: number | null = null;
     // let shortestDistancePx = Number.MAX_SAFE_INTEGER;
 
-    for (let i = 0; i < intervals.length; i++) {
-      const { timestamp, label } = intervals[i];
-      const t = (timestamp - startTimestamp) / (endTimestamp - startTimestamp);
-      const currentX = MathUtils.lerp(
+    for (let i = 0; i < primaryIntervals.length; i++) {
+      const { timestamp, label } = primaryIntervals[i];
+      t = (timestamp - startTimestamp) / (endTimestamp - startTimestamp);
+      currentX = MathUtils.lerp(
         centreX - DESIGN_WIDTH / 2,
         centreX + DESIGN_WIDTH / 2,
         t
@@ -109,14 +122,30 @@ export class TimeAxis extends Container {
         currentX + TIME_AXIS_LABEL_PADDING,
         panelBottomY - TIME_AXIS_LABEL_PADDING
       );
-      if (currentX + text.width < panelLeftX || currentX > panelRightX)
+      if (
+        currentX + text.width + TIME_AXIS_LABEL_PADDING * 2 < panelLeftX ||
+        currentX > panelRightX
+      )
         continue;
       text.visible = true;
 
+      // text box
+      this.#graphics
+        .rect(
+          currentX,
+          panelBottomY - text.height - TIME_AXIS_LABEL_PADDING * 2,
+          text.width + TIME_AXIS_LABEL_PADDING * 2,
+          text.height + TIME_AXIS_LABEL_PADDING * 2
+        )
+        .fill(TIME_AXIS_TEXTBOX_COLOR);
+      // vertical line
       this.#graphics
         .moveTo(currentX, panelTopY)
         .lineTo(currentX, panelBottomY)
-        .stroke({ width: TIME_AXIS_LINE_STROKE_WIDTH, color: COLORS.accent });
+        .stroke({
+          width: TIME_AXIS_LINE_STROKE_WIDTH_PRIMARY,
+          color: TIME_AXIS_LINE_COLOR,
+        });
     }
 
     // show label vertically if tight interval distances
@@ -129,7 +158,7 @@ export class TimeAxis extends Container {
     // }
 
     // hide unused instances
-    for (let i = intervals.length; i < this.#texts.length; i++) {
+    for (let i = primaryIntervals.length; i < this.#texts.length; i++) {
       this.#texts[i].visible = false;
     }
   }
