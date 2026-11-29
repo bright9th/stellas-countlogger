@@ -1,56 +1,99 @@
-import { Graphics, Text, Ticker } from "pixi.js";
+import {
+  FederatedWheelEvent,
+  Graphics,
+  Rectangle,
+  Text,
+  Ticker,
+} from "pixi.js";
 import { TimeRange } from "./TimeRange";
 import { PANEL_PADDING } from "../../constants";
 import { MathUtils } from "../../../../shared/MathUtils";
 import {
+  SCROLL_DISTANCE_TO_TIME_RATIO,
+  SCROLL_MULTIPLIER_RETENTION_RATIO,
   TIME_AXIS_LABEL_FONTSIZE,
   TIME_AXIS_LABEL_PADDING,
   TIME_AXIS_LINE_COLOR,
-  TIME_AXIS_LINE_STROKE_WIDTH_PRIMARY,
-  TIME_AXIS_LINE_STROKE_WIDTH_SECONDARY,
+  TIME_AXIS_LINE_STROKE_WIDTH,
   TIME_AXIS_TEXT_COLOR,
   TIME_AXIS_TEXTBOX_COLOR,
 } from "./constants";
 import { DESIGN_WIDTH } from "../../../../shared/constants/canvas";
 import { CContainer } from "../../../../shared/components/pixijs/Container";
+import { Animator } from "../../../../shared/Animator";
 
 export class TimeAxis extends CContainer {
+  readonly #hitArea = new Rectangle();
   readonly #graphics = new Graphics();
   readonly #mask = new Graphics();
   readonly #texts: Text[] = [];
 
   readonly timeRange = new TimeRange();
 
+  #scrollAnimator: Animator = new Animator();
+
   constructor() {
     super();
 
     this.#graphics.mask = this.#mask;
     this.addChild(this.#graphics, this.#mask);
+
+    this.#scrollAnimator.setFunc((startValue, targetValue, t) => {
+      const current = MathUtils.lerp(startValue, targetValue, t);
+      return current;
+    });
+    this.#scrollAnimator.setStartValue(0);
+
+    // scroll event
+    this.hitArea = this.#hitArea;
+    this.eventMode = "static";
+    this.onWheel = this.onWheel.bind(this);
+    this.on("wheel", this.onWheel);
+  }
+
+  onWheel(event: FederatedWheelEvent) {
+    this.#scrollAnimator.terminate();
+    const scroll = -event.deltaY;
+    this.#scrollAnimator.setStartValue(
+      scroll +
+        this.#scrollAnimator.currentValue! * SCROLL_MULTIPLIER_RETENTION_RATIO
+    );
+    this.#scrollAnimator.animate(
+      0,
+      Math.abs(scroll) * SCROLL_DISTANCE_TO_TIME_RATIO
+    );
   }
 
   protected onUpdate(ticker: Ticker) {
-    const diff = this.timeRange.endTimestamp - this.timeRange.startTimestamp;
-    if (diff > 5000) {
-      const offset = (diff / 5000) * ticker.deltaMS;
-      this.timeRange.startTimestamp += offset;
-      this.timeRange.endTimestamp -= offset;
-    }
-
     const topLeftPosition = globalThis.App.game!.topLeftPosition;
     const bottomRightPosition = globalThis.App.game!.bottomRightPosition;
-    const panelLeftX = topLeftPosition.x + PANEL_PADDING;
-    const panelRightX = bottomRightPosition.x - PANEL_PADDING;
-    const centreX = (panelLeftX + panelRightX) / 2;
-    const panelTopY = topLeftPosition.y + PANEL_PADDING;
-    const panelBottomY = bottomRightPosition.y - PANEL_PADDING;
+    topLeftPosition.x += PANEL_PADDING;
+    topLeftPosition.y += PANEL_PADDING;
+    bottomRightPosition.x -= PANEL_PADDING;
+    bottomRightPosition.y -= PANEL_PADDING;
+
+    this.#hitArea.set(
+      topLeftPosition.x,
+      topLeftPosition.y,
+      bottomRightPosition.x - topLeftPosition.x,
+      bottomRightPosition.y - topLeftPosition.y
+    );
+
+    this.timeRange.zoom(this.#scrollAnimator.currentValue! * ticker.deltaMS);
+    if (!this.timeRange.getTimestampChanged()) {
+      this.#scrollAnimator.terminate();
+      return;
+    }
+
+    const centreX = (topLeftPosition.x + bottomRightPosition.x) / 2;
 
     this.#mask
       .clear()
       .rect(
-        panelLeftX,
-        panelTopY,
-        panelRightX - panelLeftX,
-        panelBottomY - panelTopY
+        topLeftPosition.x,
+        topLeftPosition.y,
+        bottomRightPosition.x - topLeftPosition.x,
+        bottomRightPosition.y - topLeftPosition.y
       )
       .fill();
 
@@ -72,14 +115,16 @@ export class TimeAxis extends CContainer {
         centreX + DESIGN_WIDTH / 2,
         t
       );
-      if (currentX < panelLeftX || currentX > panelRightX) continue;
+      if (currentX < topLeftPosition.x || currentX > bottomRightPosition.x)
+        continue;
       // vertical line
       this.#graphics
-        .moveTo(currentX, panelTopY)
-        .lineTo(currentX, panelBottomY)
+        .moveTo(currentX, topLeftPosition.y)
+        .lineTo(currentX, bottomRightPosition.y)
         .stroke({
-          width: TIME_AXIS_LINE_STROKE_WIDTH_SECONDARY,
+          width: TIME_AXIS_LINE_STROKE_WIDTH,
           color: TIME_AXIS_LINE_COLOR,
+          alpha: 0.5,
         });
     }
 
@@ -120,11 +165,12 @@ export class TimeAxis extends CContainer {
       text.rotation = 0;
       text.position.set(
         currentX + TIME_AXIS_LABEL_PADDING,
-        panelBottomY - TIME_AXIS_LABEL_PADDING
+        bottomRightPosition.y - TIME_AXIS_LABEL_PADDING
       );
       if (
-        currentX + text.width + TIME_AXIS_LABEL_PADDING * 2 < panelLeftX ||
-        currentX > panelRightX
+        currentX + text.width + TIME_AXIS_LABEL_PADDING * 2 <
+          topLeftPosition.x ||
+        currentX > bottomRightPosition.x
       )
         continue;
       text.visible = true;
@@ -133,17 +179,17 @@ export class TimeAxis extends CContainer {
       this.#graphics
         .rect(
           currentX,
-          panelBottomY - text.height - TIME_AXIS_LABEL_PADDING * 2,
+          bottomRightPosition.y - text.height - TIME_AXIS_LABEL_PADDING * 2,
           text.width + TIME_AXIS_LABEL_PADDING * 2,
           text.height + TIME_AXIS_LABEL_PADDING * 2
         )
         .fill(TIME_AXIS_TEXTBOX_COLOR);
       // vertical line
       this.#graphics
-        .moveTo(currentX, panelTopY)
-        .lineTo(currentX, panelBottomY)
+        .moveTo(currentX, topLeftPosition.y)
+        .lineTo(currentX, bottomRightPosition.y)
         .stroke({
-          width: TIME_AXIS_LINE_STROKE_WIDTH_PRIMARY,
+          width: TIME_AXIS_LINE_STROKE_WIDTH,
           color: TIME_AXIS_LINE_COLOR,
         });
     }

@@ -53,6 +53,8 @@ export class Game {
       autoDensity: true,
     });
 
+    this.#app.stage.eventMode = "static";
+
     this.#container = new Container();
     this.#app.stage.addChild(this.#container);
 
