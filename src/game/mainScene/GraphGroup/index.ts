@@ -3,15 +3,19 @@ import { TimeAxis } from "./TimeAxis";
 import { Plot } from "./Plot";
 import { CContainer } from "../../../shared/components/pixijs/Container";
 import type { Ticker } from "pixi.js";
+import type { GraphGroupConstructorParam } from "./type";
 
 export class GraphGroup extends CContainer {
-  readonly #countAxis = new CountAxis();
-  readonly #timeAxis = new TimeAxis();
-  readonly #plot = new Plot();
+  readonly #countAxis: CountAxis = null!;
+  readonly #timeAxis: TimeAxis = null!;
+  readonly #plot: Plot = null!;
 
-  constructor() {
+  constructor(param: GraphGroupConstructorParam) {
     super();
 
+    this.#countAxis = new CountAxis();
+    this.#timeAxis = new TimeAxis({ updateGraphLabel: param.updateGraphLabel });
+    this.#plot = new Plot();
     this.addChild(this.#countAxis, this.#timeAxis, this.#plot);
   }
 

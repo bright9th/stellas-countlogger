@@ -1,7 +1,7 @@
 import { INTERVAL_DENSITY_MULTIPLIER } from "./constants";
 import { getLabelIntervalLevel } from "./labelInterval";
 import { getFormatter } from "./formatter";
-import type { DateLabelInterval } from "./type";
+import type { DateLabelInterval, DateLabelIntervalData } from "./type";
 import { forEachTimestampInterval } from "./timestampIntervals";
 
 // HACK due to hardcoded shared caches, every function downstream can only be called by 1 concurrent process
@@ -26,7 +26,7 @@ export function getDateLabelIntervals(
   startTimestamp: number,
   endTimestamp: number,
   intervalLevelOffset?: number
-): ReadonlyArray<Readonly<DateLabelInterval>> {
+): DateLabelIntervalData {
   const currentIntervalsCache = intervalLevelOffset
     ? offsetIntervalsCache
     : intervalsCache;
@@ -45,7 +45,7 @@ export function getDateLabelIntervals(
     startTimestamp > endTimestamp
   ) {
     currentIntervalsCache.length = 0;
-    return currentIntervalsCache;
+    return { intervals: currentIntervalsCache };
   }
 
   const formatter = getFormatter(interval.level, interval.formatOptions);
@@ -82,5 +82,5 @@ export function getDateLabelIntervals(
 
   currentIntervalLevelCache.set(interval.level, !!intervalLevelOffset);
 
-  return currentIntervalsCache;
+  return { intervals: currentIntervalsCache, unit: interval.unit };
 }

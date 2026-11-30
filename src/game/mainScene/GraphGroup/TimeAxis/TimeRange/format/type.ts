@@ -1,3 +1,8 @@
+export type DateLabelIntervalData = {
+  intervals: ReadonlyArray<Readonly<DateLabelInterval>>;
+  unit?: IntervalUnit;
+};
+
 export type DateLabelInterval = {
   timestamp: number;
   label: string;

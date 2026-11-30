@@ -1,6 +1,6 @@
 import { getDateLabelIntervals } from "./format";
 import { INTERVAL_LEVELS } from "./format/constants";
-import type { DateLabelInterval } from "./format/type";
+import type { DateLabelIntervalData } from "./format/type";
 
 const SCROLL_STEP = 0.00001;
 
@@ -41,9 +41,7 @@ export class TimeRange {
     this.#timestampChanged = true;
   }
 
-  getCurrentLabelIntervals(
-    primary: boolean = true
-  ): ReadonlyArray<Readonly<DateLabelInterval>> {
+  getCurrentLabelIntervals(primary: boolean = true): DateLabelIntervalData {
     return getDateLabelIntervals(
       this.#startTimestamp,
       this.#endTimestamp,

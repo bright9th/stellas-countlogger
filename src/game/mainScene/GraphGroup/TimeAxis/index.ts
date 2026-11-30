@@ -21,6 +21,8 @@ import {
 import { DESIGN_WIDTH } from "../../../../shared/constants/canvas";
 import { CContainer } from "../../../../shared/components/pixijs/Container";
 import { NumberAnimator } from "../../../../shared/NumberAnimator";
+import type { TimeAxisConstructorParam, UpdateGraphLabelFunc } from "./type";
+import { CPUProfiler } from "../../../../shared/CPUProfiler";
 
 export class TimeAxis extends CContainer {
   readonly #hitArea = new Rectangle();
@@ -29,11 +31,17 @@ export class TimeAxis extends CContainer {
   readonly #texts: Text[] = [];
 
   readonly timeRange = new TimeRange();
+  readonly #updateGraphLabel: UpdateGraphLabelFunc = null!;
 
   #scrollAnimator: NumberAnimator = new NumberAnimator();
 
-  constructor() {
+  #gameResizedFlag = false;
+
+  readonly #profiler = new CPUProfiler();
+
+  constructor(param: TimeAxisConstructorParam) {
     super();
+    this.#updateGraphLabel = param.updateGraphLabel;
 
     this.#graphics.mask = this.#mask;
     this.addChild(this.#graphics, this.#mask);
@@ -43,6 +51,11 @@ export class TimeAxis extends CContainer {
       return current;
     });
     this.#scrollAnimator.setStartValue(0);
+
+    globalThis.App.game!.container.on(
+      "resize",
+      () => (this.#gameResizedFlag = true)
+    );
 
     // scroll event
     this.hitArea = this.#hitArea;
@@ -80,10 +93,13 @@ export class TimeAxis extends CContainer {
     );
 
     this.timeRange.zoom(this.#scrollAnimator.currentValue! * ticker.deltaMS);
-    if (!this.timeRange.getTimestampChanged()) {
+
+    if (!this.timeRange.getTimestampChanged() && !this.#gameResizedFlag) {
       this.#scrollAnimator.terminate();
       return;
     }
+    this.#gameResizedFlag = false;
+    this.#profiler.begin();
 
     const centreX = (topLeftPosition.x + bottomRightPosition.x) / 2;
 
@@ -96,11 +112,18 @@ export class TimeAxis extends CContainer {
         bottomRightPosition.y - topLeftPosition.y
       )
       .fill();
+    this.#profiler.checkpoint("mask-rect");
 
     const startTimestamp = this.timeRange.startTimestamp;
     const endTimestamp = this.timeRange.endTimestamp;
-    const primaryIntervals = this.timeRange.getCurrentLabelIntervals(false);
-    const secondaryIntervals = this.timeRange.getCurrentLabelIntervals(true);
+    const primaryIntervalData = this.timeRange.getCurrentLabelIntervals(false);
+    const { intervals: primaryIntervals } = primaryIntervalData;
+    const { intervals: secondaryIntervals } =
+      this.timeRange.getCurrentLabelIntervals(true);
+    this.#profiler.checkpoint("get-intervals");
+
+    this.#updateGraphLabel(primaryIntervalData);
+    this.#profiler.checkpoint("update-label");
 
     this.#graphics.clear();
 
@@ -127,6 +150,7 @@ export class TimeAxis extends CContainer {
           alpha: 0.5,
         });
     }
+    this.#profiler.checkpoint("draw-2nd");
 
     while (this.#texts.length < primaryIntervals.length) {
       const text = new Text({
@@ -141,6 +165,7 @@ export class TimeAxis extends CContainer {
       this.#texts.push(text);
       this.addChild(text);
     }
+    this.#profiler.checkpoint("new-texts");
 
     // let lastX: number | null = null;
     // let shortestDistancePx = Number.MAX_SAFE_INTEGER;
@@ -193,6 +218,7 @@ export class TimeAxis extends CContainer {
           color: TIME_AXIS_LINE_COLOR,
         });
     }
+    this.#profiler.checkpoint("draw-1st");
 
     // show label vertically if tight interval distances
     // if (shortestDistancePx < this.#texts[0].width) {
@@ -207,5 +233,7 @@ export class TimeAxis extends CContainer {
     for (let i = primaryIntervals.length; i < this.#texts.length; i++) {
       this.#texts[i].visible = false;
     }
+
+    this.#profiler.logRecordString("time-axis");
   }
 }

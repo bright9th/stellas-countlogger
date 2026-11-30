@@ -12,6 +12,8 @@ function init(game: Game) {
 
     game.container.x = (window.innerWidth - DESIGN_WIDTH * scale) / 2;
     game.container.y = (window.innerHeight - DESIGN_HEIGHT * scale) / 2;
+
+    game.container.emit("resize");
   }
 
   window.addEventListener("resize", resize);
