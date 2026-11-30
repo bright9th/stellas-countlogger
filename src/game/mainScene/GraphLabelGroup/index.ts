@@ -7,8 +7,11 @@ import { DETAIL_BOX_ANIMATION_MS, TIME_DETAIL_GROUP_GAP } from "./constants";
 import { NumberAnimator } from "../../../shared/NumberAnimator";
 import { MathUtils } from "../../../shared/MathUtils";
 import { Easing } from "../../../shared/MathUtils/Easing";
+import { CPUProfiler } from "../../../shared/CPUProfiler";
 
 export class GraphLabelGroup extends Container {
+  readonly #profiler = new CPUProfiler(false);
+
   readonly #countText = new Text({
     text: "C O U N T",
     style: {
@@ -42,7 +45,7 @@ export class GraphLabelGroup extends Container {
     this.addChild(this.#timeText, this.#timeDetailGroup);
 
     this.#initAnimation();
-    this.update();
+    void this.update(true);
   }
 
   #initAnimation() {
@@ -78,22 +81,41 @@ export class GraphLabelGroup extends Container {
     this.#timeDetailScaleAnimator.setStartValue(0);
   }
 
-  update() {
+  #updateLock = false;
+  async update(resize: boolean = false) {
+    if (this.#updateLock) return;
+    this.#updateLock = true;
+    this.#profiler.begin();
+
     const topLeftPosition = globalThis.App.game!.topLeftPosition;
     const worldSize = globalThis.App.game!.worldSize;
+    this.#profiler.checkpoint("get-game-position");
 
-    // countText
-    fitTextToHeight(this.#countText, PANEL_PADDING * 0.7);
+    // -------------------- countText --------------------
+
+    if (resize) fitTextToHeight(this.#countText, PANEL_PADDING * 0.7);
+    this.#profiler.checkpoint("count-text-height");
+
     this.#countText.position.set(
       topLeftPosition.x + PANEL_PADDING / 2,
       topLeftPosition.y + worldSize.y / 2
     );
+    this.#profiler.checkpoint("count-text-transform");
 
     const timeGroupCentreX = topLeftPosition.x + worldSize.x / 2;
 
-    // timeText & timeDetailGroup
-    fitTextToHeight(this.#timeText, PANEL_PADDING * 0.7);
-    this.#timeDetailGroup.update();
+    // -------------------- timeText & timeDetailGroup --------------------
+
+    if (resize) fitTextToHeight(this.#timeText, PANEL_PADDING * 0.7);
+    this.#profiler.checkpoint("time-text-height");
+
+    const detailUpdateResult = this.#timeDetailGroup.update(resize);
+    this.#profiler.checkpoint("time-detail-update");
+    if (!detailUpdateResult) {
+      this.#updateLock = false;
+      return;
+    }
+
     // set start value when running update() for the first time
     // start folded (showTimeDetail = false)
     if (this.#timeDetailPositionAnimator.currentValue === null)
@@ -130,10 +152,14 @@ export class GraphLabelGroup extends Container {
       this.#timeDetailGroup.showTimeDetail ? 1 : 0,
       DETAIL_BOX_ANIMATION_MS
     );
+    this.#profiler.checkpoint("time-detail-animate");
+
+    this.#profiler.logRecordString("label-group-update");
+    this.#updateLock = false;
   }
 
   setTimeDetailText(content: string | null) {
     this.#timeDetailGroup.setText(content);
-    this.update();
+    void this.update();
   }
 }

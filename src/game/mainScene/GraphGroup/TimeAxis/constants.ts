@@ -1,6 +1,6 @@
 import { COLORS } from "../../../../shared/constants/colors";
 
-export const TIME_AXIS_LINE_STROKE_WIDTH = 3;
+export const TIME_AXIS_LINE_STROKE_WIDTH = 2;
 export const TIME_AXIS_LABEL_PADDING = 4;
 export const TIME_AXIS_LABEL_FONTSIZE = 20;
 

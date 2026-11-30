@@ -3,10 +3,11 @@ import { DESIGN_HEIGHT, DESIGN_WIDTH } from "./shared/constants/canvas";
 
 function init(game: Game) {
   function resize() {
-    const scale = Math.max(
-      window.innerWidth / DESIGN_WIDTH,
-      window.innerHeight / DESIGN_HEIGHT
-    );
+    const scale =
+      Math.max(
+        window.innerWidth / DESIGN_WIDTH,
+        window.innerHeight / DESIGN_HEIGHT
+      ) * deviceToGamePixelRatio(game);
 
     game.container.scale.set(scale);
 
@@ -19,5 +20,8 @@ function init(game: Game) {
   window.addEventListener("resize", resize);
   resize();
 }
+
+export const deviceToGamePixelRatio = (game: Game) =>
+  window.devicePixelRatio / game.app.renderer.resolution;
 
 export default { init };

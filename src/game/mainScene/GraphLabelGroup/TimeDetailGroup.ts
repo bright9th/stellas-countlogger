@@ -1,20 +1,22 @@
-import { Container, Graphics, Text } from "pixi.js";
+import { Container, Sprite, Text, Texture } from "pixi.js";
 import { COLORS } from "../../../shared/constants/colors";
 import { PANEL_PADDING } from "../constants";
 import fitTextToHeight from "../../../shared/components/pixijs/Text/fitTextToHeight";
 import {
   DETAIL_BOX_PAD,
-  DETAIL_BOX_STROKE_WIDTH,
+  DETAIL_BOX_WIDTH,
   DETAIL_BOX_HEIGHT,
   DETAIL_BOX_ANIMATION_MS,
+  DETAIL_WIDTH_ANIMATE_THRESHOLD,
 } from "./constants";
 import { MathUtils } from "../../../shared/MathUtils";
 import { Easing } from "../../../shared/MathUtils/Easing";
 import { NumberAnimator } from "../../../shared/NumberAnimator";
 
 export class TimeDetailGroup extends Container {
-  readonly #box = new Graphics();
-  readonly #textMask = new Graphics();
+  readonly #boxLeft = new Sprite(Texture.WHITE);
+  readonly #boxRight = new Sprite(Texture.WHITE);
+  readonly #textMask = new Sprite(Texture.WHITE);
   readonly #timeDetailText = new Text({
     text: "Detail",
     style: {
@@ -28,7 +30,7 @@ export class TimeDetailGroup extends Container {
     return this.#showTimeDetail;
   }
 
-  #detailStaticWidth = 1;
+  #detailStaticWidth = 0;
   get detailStaticWidth() {
     return this.#detailStaticWidth;
   }
@@ -40,7 +42,19 @@ export class TimeDetailGroup extends Container {
 
     this.#timeDetailText.anchor.set(0.5);
     this.#timeDetailText.mask = this.#textMask;
-    this.addChild(this.#timeDetailText, this.#textMask, this.#box);
+    this.#textMask.anchor.set(0.5);
+
+    this.#boxLeft.anchor.set(0.5);
+    this.#boxLeft.tint = COLORS.dark;
+    this.#boxRight.anchor.set(0.5);
+    this.#boxRight.tint = COLORS.dark;
+
+    this.addChild(
+      this.#timeDetailText,
+      this.#textMask,
+      this.#boxLeft,
+      this.#boxRight
+    );
 
     this.#widthAnimator.setFunc((startValue, targetValue, t) => {
       const current = MathUtils.lerp(startValue, targetValue, Easing.out(t));
@@ -50,36 +64,40 @@ export class TimeDetailGroup extends Container {
     });
     this.#widthAnimator.setStartValue(0);
 
-    this.update();
+    this.update(true);
   }
 
-  update() {
+  update(resize: boolean = false): boolean {
     if (!this.#showTimeDetail) {
-      this.#animate(null);
-      return;
+      return this.#animate(null);
     }
-    fitTextToHeight(this.#timeDetailText, PANEL_PADDING * 0.6);
-    this.#detailStaticWidth = this.#timeDetailText.width + DETAIL_BOX_PAD * 2;
-    this.#animate(this.#detailStaticWidth);
+
+    if (resize) fitTextToHeight(this.#timeDetailText, PANEL_PADDING * 0.6);
+
+    const newStaticWidth = this.#timeDetailText.width + DETAIL_BOX_PAD * 2;
+    if (
+      Math.abs(this.#detailStaticWidth - newStaticWidth) <=
+      DETAIL_WIDTH_ANIMATE_THRESHOLD
+    )
+      return false;
+    this.#detailStaticWidth = newStaticWidth;
+
+    return this.#animate(this.#detailStaticWidth);
   }
-  #animate(width: number | null) {
+  #animate(width: number | null): boolean {
     if (!width) width = 0;
+    if (width === this.#widthAnimator.targetValue) return false;
     this.#widthAnimator.animate(width, DETAIL_BOX_ANIMATION_MS);
+    return true;
   }
   #drawBox(width: number) {
-    this.#box
-      .clear()
-      .moveTo(-width / 2, DETAIL_BOX_HEIGHT / 2)
-      .lineTo(-width / 2, -DETAIL_BOX_HEIGHT / 2)
-      .moveTo(width / 2, DETAIL_BOX_HEIGHT / 2)
-      .lineTo(width / 2, -DETAIL_BOX_HEIGHT / 2)
-      .stroke({ width: DETAIL_BOX_STROKE_WIDTH, color: COLORS.dark });
+    this.#boxLeft.position.x = -width / 2;
+    this.#boxLeft.setSize(DETAIL_BOX_WIDTH, DETAIL_BOX_HEIGHT);
+    this.#boxRight.position.x = width / 2;
+    this.#boxRight.setSize(DETAIL_BOX_WIDTH, DETAIL_BOX_HEIGHT);
   }
   #drawMask(width: number) {
-    this.#textMask
-      .clear()
-      .rect(-width / 2, -DETAIL_BOX_HEIGHT / 2, width, DETAIL_BOX_HEIGHT)
-      .fill();
+    this.#textMask.setSize(width, DETAIL_BOX_HEIGHT);
   }
 
   setText(content: string | null) {

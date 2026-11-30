@@ -60,7 +60,7 @@ export class MainScene extends CContainer {
 
   onResize() {
     this.#backgroundPanel.draw();
-    this.#graphLabelGroup.update();
+    this.#graphLabelGroup.update(true);
   }
 
   async #loadData(): Promise<void> {

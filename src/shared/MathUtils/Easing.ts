@@ -1,6 +1,10 @@
 import { MathUtils } from ".";
 
 export class Easing {
+  static linear(value: number): number {
+    return MathUtils.clamp(value, 0, 1);
+  }
+
   static out(value: number): number {
     value = MathUtils.clamp(value, 0, 1);
     return 1 - Math.pow(1 - value, 2);

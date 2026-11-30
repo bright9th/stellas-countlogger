@@ -2,7 +2,9 @@ import {
   FederatedWheelEvent,
   Graphics,
   Rectangle,
+  Sprite,
   Text,
+  Texture,
   Ticker,
 } from "pixi.js";
 import { TimeRange } from "./TimeRange";
@@ -25,9 +27,11 @@ import type { TimeAxisConstructorParam, UpdateGraphLabelFunc } from "./type";
 import { CPUProfiler } from "../../../../shared/CPUProfiler";
 
 export class TimeAxis extends CContainer {
+  readonly #profiler = new CPUProfiler(false);
+
   readonly #hitArea = new Rectangle();
   readonly #graphics = new Graphics();
-  readonly #mask = new Graphics();
+  readonly #mask = new Sprite(Texture.WHITE);
   readonly #texts: Text[] = [];
 
   readonly timeRange = new TimeRange();
@@ -37,13 +41,12 @@ export class TimeAxis extends CContainer {
 
   #gameResizedFlag = false;
 
-  readonly #profiler = new CPUProfiler();
-
   constructor(param: TimeAxisConstructorParam) {
     super();
     this.#updateGraphLabel = param.updateGraphLabel;
 
     this.#graphics.mask = this.#mask;
+
     this.addChild(this.#graphics, this.#mask);
 
     this.#scrollAnimator.setFunc((startValue, targetValue, t) => {
@@ -85,13 +88,14 @@ export class TimeAxis extends CContainer {
     bottomRightPosition.x -= PANEL_PADDING;
     bottomRightPosition.y -= PANEL_PADDING;
 
+    this.#profiler.begin();
+
     this.#hitArea.set(
       topLeftPosition.x,
       topLeftPosition.y,
       bottomRightPosition.x - topLeftPosition.x,
       bottomRightPosition.y - topLeftPosition.y
     );
-
     this.timeRange.zoom(this.#scrollAnimator.currentValue! * ticker.deltaMS);
 
     if (!this.timeRange.getTimestampChanged() && !this.#gameResizedFlag) {
@@ -99,19 +103,15 @@ export class TimeAxis extends CContainer {
       return;
     }
     this.#gameResizedFlag = false;
-    this.#profiler.begin();
+    this.#profiler.checkpoint("scroll-zoom");
 
     const centreX = (topLeftPosition.x + bottomRightPosition.x) / 2;
 
-    this.#mask
-      .clear()
-      .rect(
-        topLeftPosition.x,
-        topLeftPosition.y,
-        bottomRightPosition.x - topLeftPosition.x,
-        bottomRightPosition.y - topLeftPosition.y
-      )
-      .fill();
+    this.#mask.position.set(topLeftPosition.x, topLeftPosition.y);
+    this.#mask.setSize(
+      bottomRightPosition.x - topLeftPosition.x,
+      bottomRightPosition.y - topLeftPosition.y
+    );
     this.#profiler.checkpoint("mask-rect");
 
     const startTimestamp = this.timeRange.startTimestamp;
@@ -126,31 +126,6 @@ export class TimeAxis extends CContainer {
     this.#profiler.checkpoint("update-label");
 
     this.#graphics.clear();
-
-    let t;
-    let currentX;
-
-    for (let i = 0; i < secondaryIntervals.length; i++) {
-      const { timestamp } = secondaryIntervals[i];
-      t = (timestamp - startTimestamp) / (endTimestamp - startTimestamp);
-      currentX = MathUtils.lerp(
-        centreX - DESIGN_WIDTH / 2,
-        centreX + DESIGN_WIDTH / 2,
-        t
-      );
-      if (currentX < topLeftPosition.x || currentX > bottomRightPosition.x)
-        continue;
-      // vertical line
-      this.#graphics
-        .moveTo(currentX, topLeftPosition.y)
-        .lineTo(currentX, bottomRightPosition.y)
-        .stroke({
-          width: TIME_AXIS_LINE_STROKE_WIDTH,
-          color: TIME_AXIS_LINE_COLOR,
-          alpha: 0.5,
-        });
-    }
-    this.#profiler.checkpoint("draw-2nd");
 
     while (this.#texts.length < primaryIntervals.length) {
       const text = new Text({
@@ -167,12 +142,28 @@ export class TimeAxis extends CContainer {
     }
     this.#profiler.checkpoint("new-texts");
 
+    // NOTE primary intervals will always overlap secondary intervals
+    let t;
+    let currentX;
     // let lastX: number | null = null;
     // let shortestDistancePx = Number.MAX_SAFE_INTEGER;
+    let primaryI = primaryIntervals.length - 1;
+    for (
+      let secondaryI = secondaryIntervals.length - 1;
+      secondaryI >= 0 || (secondaryIntervals.length === 0 && primaryI >= 0);
+      secondaryI--
+    ) {
+      const primaryInterval = primaryI >= 0 ? primaryIntervals[primaryI] : null;
+      const secondaryInterval =
+        secondaryI >= 0 ? secondaryIntervals[secondaryI] : null;
+      const isPrimaryDraw =
+        !secondaryInterval && primaryInterval
+          ? true
+          : primaryInterval?.timestamp === secondaryInterval?.timestamp;
 
-    for (let i = 0; i < primaryIntervals.length; i++) {
-      const { timestamp, label } = primaryIntervals[i];
-      t = (timestamp - startTimestamp) / (endTimestamp - startTimestamp);
+      t =
+        ((secondaryInterval ?? primaryInterval)!.timestamp - startTimestamp) /
+        (endTimestamp - startTimestamp);
       currentX = MathUtils.lerp(
         centreX - DESIGN_WIDTH / 2,
         centreX + DESIGN_WIDTH / 2,
@@ -183,42 +174,60 @@ export class TimeAxis extends CContainer {
       // }
       // lastX = currentX;
 
-      const text = this.#texts[i];
-      text.visible = false;
-      text.text = label;
-      text.anchor.set(0, 1);
-      text.rotation = 0;
-      text.position.set(
-        currentX + TIME_AXIS_LABEL_PADDING,
-        bottomRightPosition.y - TIME_AXIS_LABEL_PADDING
-      );
-      if (
-        currentX + text.width + TIME_AXIS_LABEL_PADDING * 2 <
-          topLeftPosition.x ||
-        currentX > bottomRightPosition.x
-      )
-        continue;
-      text.visible = true;
+      if (isPrimaryDraw) {
+        const { label } = primaryInterval!;
 
-      // text box
-      this.#graphics
-        .rect(
-          currentX,
-          bottomRightPosition.y - text.height - TIME_AXIS_LABEL_PADDING * 2,
-          text.width + TIME_AXIS_LABEL_PADDING * 2,
-          text.height + TIME_AXIS_LABEL_PADDING * 2
+        const text = this.#texts[primaryI];
+        primaryI--;
+        text.visible = false;
+        text.text = label;
+        if (
+          currentX + text.width + TIME_AXIS_LABEL_PADDING * 2 <
+            topLeftPosition.x ||
+          currentX > bottomRightPosition.x
         )
-        .fill(TIME_AXIS_TEXTBOX_COLOR);
-      // vertical line
-      this.#graphics
-        .moveTo(currentX, topLeftPosition.y)
-        .lineTo(currentX, bottomRightPosition.y)
-        .stroke({
-          width: TIME_AXIS_LINE_STROKE_WIDTH,
-          color: TIME_AXIS_LINE_COLOR,
-        });
+          continue;
+
+        text.visible = true;
+        text.anchor.set(0, 1);
+        text.rotation = 0;
+        text.position.set(
+          currentX + TIME_AXIS_LABEL_PADDING,
+          bottomRightPosition.y - TIME_AXIS_LABEL_PADDING
+        );
+
+        // text box
+        this.#graphics
+          .rect(
+            currentX,
+            bottomRightPosition.y - text.height - TIME_AXIS_LABEL_PADDING * 2,
+            text.width + TIME_AXIS_LABEL_PADDING * 2,
+            text.height + TIME_AXIS_LABEL_PADDING * 2
+          )
+          .fill(TIME_AXIS_TEXTBOX_COLOR);
+        // primary line
+        this.#graphics
+          .moveTo(currentX, topLeftPosition.y)
+          .lineTo(currentX, bottomRightPosition.y)
+          .stroke({
+            width: TIME_AXIS_LINE_STROKE_WIDTH,
+            color: TIME_AXIS_LINE_COLOR,
+          });
+      } else {
+        if (currentX < topLeftPosition.x || currentX > bottomRightPosition.x)
+          continue;
+        // secondary line
+        this.#graphics
+          .moveTo(currentX, topLeftPosition.y)
+          .lineTo(currentX, bottomRightPosition.y)
+          .stroke({
+            width: TIME_AXIS_LINE_STROKE_WIDTH,
+            color: TIME_AXIS_LINE_COLOR,
+            alpha: 0.5,
+          });
+      }
     }
-    this.#profiler.checkpoint("draw-1st");
+    this.#profiler.checkpoint("draw-graph");
 
     // show label vertically if tight interval distances
     // if (shortestDistancePx < this.#texts[0].width) {
