@@ -1,5 +1,4 @@
 import { Container, Sprite, Text, Texture } from "pixi.js";
-import { COLORS } from "../../../shared/constants/colors";
 import { PANEL_PADDING } from "../constants";
 import fitTextToHeight from "../../../shared/components/pixijs/Text/fitTextToHeight";
 import {
@@ -8,6 +7,8 @@ import {
   DETAIL_BOX_HEIGHT,
   DETAIL_BOX_ANIMATION_MS,
   DETAIL_WIDTH_ANIMATE_THRESHOLD,
+  TIME_DETAIL_DEFAULT_TEXT,
+  GRAPH_LABEL_TEXT_COLOR,
 } from "./constants";
 import { MathUtils } from "../../../shared/MathUtils";
 import { Easing } from "../../../shared/MathUtils/Easing";
@@ -18,10 +19,10 @@ export class TimeDetailGroup extends Container {
   readonly #boxRight = new Sprite(Texture.WHITE);
   readonly #textMask = new Sprite(Texture.WHITE);
   readonly #timeDetailText = new Text({
-    text: "Detail",
+    text: TIME_DETAIL_DEFAULT_TEXT,
     style: {
       fontFamily: "sans-serif",
-      fill: COLORS.dark,
+      fill: GRAPH_LABEL_TEXT_COLOR,
     },
   });
 
@@ -45,9 +46,9 @@ export class TimeDetailGroup extends Container {
     this.#textMask.anchor.set(0.5);
 
     this.#boxLeft.anchor.set(0.5);
-    this.#boxLeft.tint = COLORS.dark;
+    this.#boxLeft.tint = GRAPH_LABEL_TEXT_COLOR;
     this.#boxRight.anchor.set(0.5);
-    this.#boxRight.tint = COLORS.dark;
+    this.#boxRight.tint = GRAPH_LABEL_TEXT_COLOR;
 
     this.addChild(
       this.#timeDetailText,

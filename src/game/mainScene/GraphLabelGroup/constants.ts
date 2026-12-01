@@ -1,5 +1,11 @@
+import { COLORS } from "../../../shared/constants/colors";
 import { PANEL_PADDING } from "../constants";
 
+export const GRAPH_LABEL_COUNT_TEXT = "C O U N T";
+export const GRAPH_LABEL_TIME_TEXT = "T I M E";
+export const GRAPH_LABEL_TEXT_COLOR = COLORS.dark;
+
+export const TIME_DETAIL_DEFAULT_TEXT = "Details...";
 export const TIME_DETAIL_GROUP_GAP = PANEL_PADDING * 0.5;
 
 export const DETAIL_BOX_WIDTH = 4;

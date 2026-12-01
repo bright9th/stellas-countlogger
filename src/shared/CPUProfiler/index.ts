@@ -1,5 +1,5 @@
-import { log } from "./log";
-import { MathUtils } from "./MathUtils";
+import { log } from "../log";
+import { MathUtils } from "../MathUtils";
 
 type CPUProfilerRecord = { step: string; timeMs: number };
 

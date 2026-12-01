@@ -1,10 +1,6 @@
+import { SCROLL_STEP, ZOOM_BOTTOM_LIMIT, ZOOM_TOP_LIMIT } from "./constants";
 import { getDateLabelIntervals } from "./format";
-import { INTERVAL_LEVELS } from "./format/constants";
 import type { DateLabelIntervalData } from "./format/type";
-
-const SCROLL_STEP = 0.00001;
-const ZOOM_TOP_LIMIT = (INTERVAL_LEVELS.at(-2)?.maxSpan ?? 0) * 4;
-const ZOOM_BOTTOM_LIMIT = 5000;
 
 export class TimeRange {
   #startTimestamp = 0;

@@ -1,9 +1,14 @@
 import { Container, Text } from "pixi.js";
-import { COLORS } from "../../../shared/constants/colors";
 import { PANEL_PADDING } from "../constants";
 import fitTextToHeight from "../../../shared/components/pixijs/Text/fitTextToHeight";
 import { TimeDetailGroup } from "./TimeDetailGroup";
-import { DETAIL_BOX_ANIMATION_MS, TIME_DETAIL_GROUP_GAP } from "./constants";
+import {
+  GRAPH_LABEL_COUNT_TEXT,
+  DETAIL_BOX_ANIMATION_MS,
+  TIME_DETAIL_GROUP_GAP,
+  GRAPH_LABEL_TIME_TEXT,
+  GRAPH_LABEL_TEXT_COLOR,
+} from "./constants";
 import { NumberAnimator } from "../../../shared/NumberAnimator";
 import { MathUtils } from "../../../shared/MathUtils";
 import { Easing } from "../../../shared/MathUtils/Easing";
@@ -13,17 +18,17 @@ export class GraphLabelGroup extends Container {
   readonly #profiler = new CPUProfiler(false);
 
   readonly #countText = new Text({
-    text: "C O U N T",
+    text: GRAPH_LABEL_COUNT_TEXT,
     style: {
       fontFamily: "sans-serif",
-      fill: COLORS.dark,
+      fill: GRAPH_LABEL_TEXT_COLOR,
     },
   });
   readonly #timeText = new Text({
-    text: "T I M E",
+    text: GRAPH_LABEL_TIME_TEXT,
     style: {
       fontFamily: "sans-serif",
-      fill: COLORS.dark,
+      fill: GRAPH_LABEL_TEXT_COLOR,
     },
   });
   readonly #timeDetailGroup = new TimeDetailGroup();
@@ -81,10 +86,7 @@ export class GraphLabelGroup extends Container {
     this.#timeDetailScaleAnimator.setStartValue(0);
   }
 
-  #updateLock = false;
   async update(resize: boolean = false) {
-    if (this.#updateLock) return;
-    this.#updateLock = true;
     this.#profiler.begin();
 
     const topLeftPosition = globalThis.App.game!.topLeftPosition;
@@ -111,10 +113,7 @@ export class GraphLabelGroup extends Container {
 
     const detailUpdateResult = this.#timeDetailGroup.update(resize);
     this.#profiler.checkpoint("time-detail-update");
-    if (!detailUpdateResult) {
-      this.#updateLock = false;
-      return;
-    }
+    if (!detailUpdateResult) return;
 
     // set start value when running update() for the first time
     // start folded (showTimeDetail = false)
@@ -155,7 +154,6 @@ export class GraphLabelGroup extends Container {
     this.#profiler.checkpoint("time-detail-animate");
 
     this.#profiler.logRecordString("label-group-update");
-    this.#updateLock = false;
   }
 
   setTimeDetailText(content: string | null) {
