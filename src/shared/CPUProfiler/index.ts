@@ -14,7 +14,6 @@ type CPUProfilerStats = {
 export class CPUProfiler {
   #previous = 0;
   #recorded: CPUProfilerRecord[] = [];
-  #totalMs = 0;
   #paused = false;
   #active = true;
 
@@ -75,7 +74,6 @@ export class CPUProfiler {
 
     this.#previous = performance.now();
     this.#recorded.length = 0;
-    this.#totalMs = 0;
     this.#paused = false;
   }
 
@@ -101,7 +99,6 @@ export class CPUProfiler {
     this.#recorded.push({ step, timeMs: diff });
     this.#previous = now;
 
-    this.#totalMs += diff;
     this.#grandTotalMs += diff;
 
     const stats = this.#stats.get(step) ?? {
@@ -126,7 +123,6 @@ export class CPUProfiler {
 
     this.#previous = 0;
     this.#recorded.length = 0;
-    this.#totalMs = 0;
     this.#grandTotalMs = 0;
     this.#stats.clear();
     this.#paused = false;

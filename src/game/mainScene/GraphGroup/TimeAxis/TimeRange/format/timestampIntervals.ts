@@ -67,7 +67,7 @@ function addInterval(
     case "hour":
       date.setUTCHours(date.getUTCHours() + every);
       break;
-    case "day":
+    case "day": {
       const year = date.getUTCFullYear();
       const month = date.getUTCMonth();
       date.setUTCDate(date.getUTCDate() + every);
@@ -86,6 +86,7 @@ function addInterval(
         }
       }
       break;
+    }
     case "month":
       date.setUTCMonth(date.getUTCMonth() + every);
       break;
