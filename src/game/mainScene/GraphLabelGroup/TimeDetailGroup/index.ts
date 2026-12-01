@@ -1,6 +1,6 @@
 import { Container, Sprite, Text, Texture } from "pixi.js";
-import { PANEL_PADDING } from "../constants";
-import fitTextToHeight from "../../../shared/components/pixijs/Text/fitTextToHeight";
+import { PANEL_PADDING } from "../../constants";
+import fitTextToHeight from "../../../../shared/components/pixijs/Text/fitTextToHeight";
 import {
   DETAIL_BOX_PAD,
   DETAIL_BOX_WIDTH,
@@ -9,10 +9,12 @@ import {
   DETAIL_WIDTH_ANIMATE_THRESHOLD,
   TIME_DETAIL_DEFAULT_TEXT,
   GRAPH_LABEL_TEXT_COLOR,
-} from "./constants";
-import { MathUtils } from "../../../shared/MathUtils";
-import { Easing } from "../../../shared/MathUtils/Easing";
-import { NumberAnimator } from "../../../shared/NumberAnimator";
+} from "../constants";
+import { MathUtils } from "../../../../shared/MathUtils";
+import { Easing } from "../../../../shared/MathUtils/Easing";
+import { NumberAnimator } from "../../../../shared/NumberAnimator";
+import type { DetailTextUpdateTextParam } from "./type";
+import getDetailText from "./getDetailText";
 
 export class TimeDetailGroup extends Container {
   readonly #boxLeft = new Sprite(Texture.WHITE);
@@ -101,7 +103,14 @@ export class TimeDetailGroup extends Container {
     this.#textMask.setSize(width, DETAIL_BOX_HEIGHT);
   }
 
-  setText(content: string | null) {
+  #sharedDateStart = new Date();
+  #sharedDateEnd = new Date();
+  updateText(param: DetailTextUpdateTextParam) {
+    this.#setText(
+      getDetailText(param, this.#sharedDateStart, this.#sharedDateEnd)
+    );
+  }
+  #setText(content: string | null) {
     this.#showTimeDetail = !!content;
     if (!content) return;
     this.#timeDetailText.text = content;

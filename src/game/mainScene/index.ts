@@ -6,7 +6,6 @@ import { COLORS } from "../../shared/constants/colors";
 import { GraphLabelGroup } from "./GraphLabelGroup";
 import { GraphGroup } from "./GraphGroup";
 import type { Ticker } from "pixi.js";
-import getDetailText from "./GraphLabelGroup/getDetailText";
 
 export class MainScene extends CContainer {
   #backgroundPanel: BackgroundPanel = null!;
@@ -23,13 +22,8 @@ export class MainScene extends CContainer {
     this.#backgroundPanel = new BackgroundPanel();
     this.#graphLabelGroup = new GraphLabelGroup();
     this.#graphGroup = new GraphGroup({
-      updateGraphLabel: (intervalData) => {
-        this.#graphLabelGroup.setTimeDetailText(
-          intervalData.intervals.length > 0 && intervalData.unit
-            ? getDetailText(intervalData)
-            : null
-        );
-      },
+      updateGraphLabel: (param) =>
+        this.#graphLabelGroup.updateTimeDetailText(param),
     });
     this.#graph = new CountGraph();
 

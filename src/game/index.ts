@@ -29,6 +29,14 @@ export class Game {
       y: DESIGN_HEIGHT - topLeftPosition.y,
     };
   }
+  get centerPosition() {
+    const topLeftPosition = this.topLeftPosition;
+    const bottomRightPosition = this.bottomRightPosition;
+    return {
+      x: (topLeftPosition.x + bottomRightPosition.x) / 2,
+      y: (topLeftPosition.y + bottomRightPosition.y) / 2,
+    };
+  }
   get worldSize() {
     return {
       x: this.bottomRightPosition.x - this.topLeftPosition.x,

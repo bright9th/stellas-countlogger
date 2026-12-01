@@ -116,13 +116,34 @@ export class TimeAxis extends CContainer {
 
     const startTimestamp = this.timeRange.startTimestamp;
     const endTimestamp = this.timeRange.endTimestamp;
+    const centerTimestamp = this.timeRange.centerTimestamp;
     const primaryIntervalData = this.timeRange.getCurrentLabelIntervals(false);
     const { intervals: primaryIntervals } = primaryIntervalData;
     const { intervals: secondaryIntervals } =
       this.timeRange.getCurrentLabelIntervals(true);
     this.#profiler.checkpoint("get-intervals");
 
-    this.#updateGraphLabel(primaryIntervalData);
+    this.#updateGraphLabel(
+      primaryIntervalData.unit
+        ? {
+            unit: primaryIntervalData.unit,
+            visibleStartTimestamp: Math.round(
+              MathUtils.lerp(
+                centerTimestamp,
+                startTimestamp,
+                (centreX - topLeftPosition.x) / (DESIGN_WIDTH / 2)
+              )
+            ),
+            visibleEndTimestamp: Math.round(
+              MathUtils.lerp(
+                centerTimestamp,
+                endTimestamp,
+                (bottomRightPosition.x - centreX) / (DESIGN_WIDTH / 2)
+              )
+            ),
+          }
+        : null
+    );
     this.#profiler.checkpoint("update-label");
 
     while (this.#strips.length < secondaryIntervals.length) {

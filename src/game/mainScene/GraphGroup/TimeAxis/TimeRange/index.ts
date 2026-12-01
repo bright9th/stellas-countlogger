@@ -11,10 +11,10 @@ export class TimeRange {
   get endTimestamp() {
     return this.#endTimestamp;
   }
-  get #diff() {
+  get #timestampDiff() {
     return this.#endTimestamp - this.#startTimestamp;
   }
-  get #center() {
+  get centerTimestamp() {
     return (this.#startTimestamp + this.#endTimestamp) / 2;
   }
 
@@ -33,15 +33,15 @@ export class TimeRange {
 
   zoom(multiplier: number) {
     if (multiplier === 0) return;
-    const offset = SCROLL_STEP * multiplier * this.#diff;
+    const offset = SCROLL_STEP * multiplier * this.#timestampDiff;
     this.#startTimestamp += offset;
     this.#endTimestamp -= offset;
-    if (this.#diff < ZOOM_BOTTOM_LIMIT) {
-      const center = this.#center;
+    if (this.#timestampDiff < ZOOM_BOTTOM_LIMIT) {
+      const center = this.centerTimestamp;
       this.#startTimestamp = center - ZOOM_BOTTOM_LIMIT / 2;
       this.#endTimestamp = center + ZOOM_BOTTOM_LIMIT / 2;
-    } else if (this.#diff > ZOOM_TOP_LIMIT) {
-      const center = this.#center;
+    } else if (this.#timestampDiff > ZOOM_TOP_LIMIT) {
+      const center = this.centerTimestamp;
       this.#startTimestamp = center - ZOOM_TOP_LIMIT / 2;
       this.#endTimestamp = center + ZOOM_TOP_LIMIT / 2;
     }

@@ -13,6 +13,7 @@ import { NumberAnimator } from "../../../shared/NumberAnimator";
 import { MathUtils } from "../../../shared/MathUtils";
 import { Easing } from "../../../shared/MathUtils/Easing";
 import { CPUProfiler } from "../../../shared/CPUProfiler";
+import type { DetailTextUpdateTextParam } from "./TimeDetailGroup/type";
 
 export class GraphLabelGroup extends Container {
   readonly #profiler = new CPUProfiler(false);
@@ -156,8 +157,8 @@ export class GraphLabelGroup extends Container {
     this.#profiler.logRecordString("label-group-update");
   }
 
-  setTimeDetailText(content: string | null) {
-    this.#timeDetailGroup.setText(content);
+  updateTimeDetailText(param: DetailTextUpdateTextParam) {
+    this.#timeDetailGroup.updateText(param);
     this.update();
   }
 }

@@ -1,9 +1,12 @@
-import type { DateLabelIntervalData } from "./TimeRange/format/type";
+import type { IntervalUnit } from "./TimeRange/format/type";
 
 export type TimeAxisConstructorParam = {
   updateGraphLabel: UpdateGraphLabelFunc;
 };
 
-export type UpdateGraphLabelFunc = (
-  intervalData: DateLabelIntervalData
-) => void;
+export type UpdateGraphLabelFunc = (param: UpdateGraphLabelFuncParam) => void;
+export type UpdateGraphLabelFuncParam = {
+  unit: IntervalUnit;
+  visibleStartTimestamp: number;
+  visibleEndTimestamp: number;
+} | null;
