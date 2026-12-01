@@ -24,6 +24,7 @@ import { CContainer } from "../../../../shared/components/pixijs/Container";
 import { NumberAnimator } from "../../../../shared/NumberAnimator";
 import type { TimeAxisConstructorParam, UpdateGraphLabelFunc } from "./type";
 import { CPUProfiler } from "../../../../shared/CPUProfiler";
+import { Easing } from "../../../../shared/MathUtils/Easing";
 
 export class TimeAxis extends CContainer {
   readonly #profiler = new CPUProfiler(false);
@@ -49,7 +50,7 @@ export class TimeAxis extends CContainer {
     this.addChild(this.#mask);
 
     this.#scrollAnimator.setFunc((startValue, targetValue, t) => {
-      const current = MathUtils.lerp(startValue, targetValue, t);
+      const current = MathUtils.lerp(startValue, targetValue, Easing.linear(t));
       return current;
     });
     this.#scrollAnimator.setStartValue(0);
