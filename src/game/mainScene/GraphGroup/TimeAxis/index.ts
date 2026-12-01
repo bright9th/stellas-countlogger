@@ -1,6 +1,5 @@
 import {
   FederatedWheelEvent,
-  Graphics,
   Rectangle,
   Sprite,
   Text,
@@ -30,8 +29,9 @@ export class TimeAxis extends CContainer {
   readonly #profiler = new CPUProfiler(false);
 
   readonly #hitArea = new Rectangle();
-  readonly #graphics = new Graphics();
   readonly #mask = new Sprite(Texture.WHITE);
+  readonly #strips: Sprite[] = [];
+  readonly #boxes: Sprite[] = [];
   readonly #texts: Text[] = [];
 
   readonly timeRange = new TimeRange();
@@ -45,9 +45,8 @@ export class TimeAxis extends CContainer {
     super();
     this.#updateGraphLabel = param.updateGraphLabel;
 
-    this.#graphics.mask = this.#mask;
-
-    this.addChild(this.#graphics, this.#mask);
+    this.sortableChildren = true;
+    this.addChild(this.#mask);
 
     this.#scrollAnimator.setFunc((startValue, targetValue, t) => {
       const current = MathUtils.lerp(startValue, targetValue, t);
@@ -125,7 +124,28 @@ export class TimeAxis extends CContainer {
     this.#updateGraphLabel(primaryIntervalData);
     this.#profiler.checkpoint("update-label");
 
-    this.#graphics.clear();
+    while (this.#strips.length < secondaryIntervals.length) {
+      const strip = new Sprite(Texture.WHITE);
+      strip.zIndex = 1;
+      strip.anchor.set(0.5, 0);
+      strip.width = TIME_AXIS_LINE_STROKE_WIDTH;
+      strip.tint = TIME_AXIS_LINE_COLOR;
+      strip.mask = this.#mask;
+      this.#strips.push(strip);
+      this.addChild(strip);
+    }
+    this.#profiler.checkpoint("new-strips");
+
+    while (this.#boxes.length < primaryIntervals.length) {
+      const box = new Sprite(Texture.WHITE);
+      box.zIndex = 2;
+      box.anchor.set(0, 1);
+      box.tint = TIME_AXIS_TEXTBOX_COLOR;
+      box.mask = this.#mask;
+      this.#boxes.push(box);
+      this.addChild(box);
+    }
+    this.#profiler.checkpoint("new-boxes");
 
     while (this.#texts.length < primaryIntervals.length) {
       const text = new Text({
@@ -136,6 +156,7 @@ export class TimeAxis extends CContainer {
           fill: TIME_AXIS_TEXT_COLOR,
         },
       });
+      text.zIndex = 3;
       text.mask = this.#mask;
       this.#texts.push(text);
       this.addChild(text);
@@ -178,8 +199,16 @@ export class TimeAxis extends CContainer {
         const { label } = primaryInterval!;
 
         const text = this.#texts[primaryI];
+        const box = this.#boxes[primaryI];
+        const strip =
+          this.#strips[
+            !secondaryInterval && primaryInterval ? primaryI : secondaryI
+          ];
         primaryI--;
         text.visible = false;
+        box.visible = false;
+        strip.visible = false;
+
         text.text = label;
         if (
           currentX + text.width + TIME_AXIS_LABEL_PADDING * 2 <
@@ -197,34 +226,30 @@ export class TimeAxis extends CContainer {
         );
 
         // text box
-        this.#graphics
-          .rect(
-            currentX,
-            bottomRightPosition.y - text.height - TIME_AXIS_LABEL_PADDING * 2,
-            text.width + TIME_AXIS_LABEL_PADDING * 2,
-            text.height + TIME_AXIS_LABEL_PADDING * 2
-          )
-          .fill(TIME_AXIS_TEXTBOX_COLOR);
+        box.visible = true;
+        box.position.set(currentX, bottomRightPosition.y);
+        box.setSize(
+          text.width + TIME_AXIS_LABEL_PADDING * 2,
+          text.height + TIME_AXIS_LABEL_PADDING * 2
+        );
+
         // primary line
-        this.#graphics
-          .moveTo(currentX, topLeftPosition.y)
-          .lineTo(currentX, bottomRightPosition.y)
-          .stroke({
-            width: TIME_AXIS_LINE_STROKE_WIDTH,
-            color: TIME_AXIS_LINE_COLOR,
-          });
+        strip.visible = true;
+        strip.position.set(currentX, topLeftPosition.y);
+        strip.height = bottomRightPosition.y;
+        strip.alpha = 1;
       } else {
+        const strip = this.#strips[secondaryI];
+        strip.visible = false;
+
         if (currentX < topLeftPosition.x || currentX > bottomRightPosition.x)
           continue;
+
         // secondary line
-        this.#graphics
-          .moveTo(currentX, topLeftPosition.y)
-          .lineTo(currentX, bottomRightPosition.y)
-          .stroke({
-            width: TIME_AXIS_LINE_STROKE_WIDTH,
-            color: TIME_AXIS_LINE_COLOR,
-            alpha: 0.5,
-          });
+        strip.visible = true;
+        strip.position.set(currentX, topLeftPosition.y);
+        strip.height = bottomRightPosition.y;
+        strip.alpha = 0.5;
       }
     }
     this.#profiler.checkpoint("draw-graph");
@@ -239,9 +264,18 @@ export class TimeAxis extends CContainer {
     // }
 
     // hide unused instances
-    for (let i = primaryIntervals.length; i < this.#texts.length; i++) {
+    for (
+      let i = (
+        secondaryIntervals.length === 0 ? primaryIntervals : secondaryIntervals
+      ).length;
+      i < this.#strips.length;
+      i++
+    )
+      this.#strips[i].visible = false;
+    for (let i = primaryIntervals.length; i < this.#boxes.length; i++)
+      this.#boxes[i].visible = false;
+    for (let i = primaryIntervals.length; i < this.#texts.length; i++)
       this.#texts[i].visible = false;
-    }
 
     this.#profiler.logRecordString("time-axis");
   }

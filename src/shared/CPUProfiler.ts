@@ -42,9 +42,9 @@ export class CPUProfiler {
         .map(
           ([step, stats]) =>
             `${step}: ` +
-            `LAST ${MathUtils.roundDecimal(stats.latestMs, 4)}ms | ` +
+            // `LAST ${MathUtils.roundDecimal(stats.latestMs, 4)}ms | ` +
             `AVG ${MathUtils.roundDecimal(stats.averageMs, 4)}ms | ` +
-            // `MAX ${MathUtils.roundDecimal(stats.maxMs, 4)}ms | ` +
+            `MAX ${MathUtils.roundDecimal(stats.maxMs, 4)}ms | ` +
             `TOTAL ${MathUtils.roundDecimal(stats.totalMs, 4)}ms | ` +
             // `COUNT ${stats.count} | ` +
             `${MathUtils.roundDecimal(
