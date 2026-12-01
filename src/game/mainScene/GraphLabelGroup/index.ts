@@ -86,7 +86,7 @@ export class GraphLabelGroup extends Container {
     this.#timeDetailScaleAnimator.setStartValue(0);
   }
 
-  async update(resize: boolean = false) {
+  update(resize: boolean = false) {
     this.#profiler.begin();
 
     const topLeftPosition = globalThis.App.game!.topLeftPosition;
@@ -158,6 +158,6 @@ export class GraphLabelGroup extends Container {
 
   setTimeDetailText(content: string | null) {
     this.#timeDetailGroup.setText(content);
-    void this.update();
+    this.update();
   }
 }
