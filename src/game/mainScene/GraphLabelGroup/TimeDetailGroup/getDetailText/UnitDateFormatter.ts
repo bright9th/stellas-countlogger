@@ -188,7 +188,11 @@ export class UnitDateFormatter {
       "{",
       [
         unionTime,
-        this.#hasTimeRange() ? [startTime, endTime].join(" - ") : null,
+        this.#hasTimeRange()
+          ? this.#isRange("hour")
+            ? [startTime, endTime].join(" - ")
+            : `[${[startTime, endTime].join(" - ")}]`
+          : null,
       ]
         .filter(Boolean)
         .join(":"),
