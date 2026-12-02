@@ -10,6 +10,14 @@ export type DateLabelInterval = {
 
 export type IntervalUnit =
   "second" | "minute" | "hour" | "day" | "month" | "year";
+export const INTERVAL_UNITS = [
+  "second",
+  "minute",
+  "hour",
+  "day",
+  "month",
+  "year",
+] as const;
 
 export type IntervalLabelLevel = {
   level: number;

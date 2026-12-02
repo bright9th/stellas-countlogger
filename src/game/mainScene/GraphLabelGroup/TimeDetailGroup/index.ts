@@ -15,6 +15,7 @@ import { Easing } from "../../../../shared/MathUtils/Easing";
 import { NumberAnimator } from "../../../../shared/NumberAnimator";
 import type { DetailTextUpdateTextParam } from "./type";
 import getDetailText from "./getDetailText";
+import { UnitDateFormatter } from "./getDetailText/UnitDateFormatter";
 
 export class TimeDetailGroup extends Container {
   readonly #boxLeft = new Sprite(Texture.WHITE);
@@ -103,11 +104,17 @@ export class TimeDetailGroup extends Container {
     this.#textMask.setSize(width, DETAIL_BOX_HEIGHT);
   }
 
+  #sharedFormatter = new UnitDateFormatter();
   #sharedDateStart = new Date();
   #sharedDateEnd = new Date();
   updateText(param: DetailTextUpdateTextParam) {
     this.#setText(
-      getDetailText(param, this.#sharedDateStart, this.#sharedDateEnd)
+      getDetailText(
+        param,
+        this.#sharedFormatter,
+        this.#sharedDateStart,
+        this.#sharedDateEnd
+      )
     );
   }
   #setText(content: string | null) {
