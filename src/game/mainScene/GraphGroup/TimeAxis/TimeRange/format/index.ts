@@ -77,7 +77,7 @@ export function getDateLabelIntervals(
         });
         // special case for hour unit for more clarity
         if (interval.unit === "hour")
-          currentIntervalsCache.at(-1)!.label += "h";
+          currentIntervalsCache[cacheIndex].label += "h";
       }
       cacheIndex++;
     }
