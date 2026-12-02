@@ -46,17 +46,17 @@ export class UnitDateFormatter {
     return [
       include.day
         ? zeroPad(this.#value("day", side)) +
-          (format === "alpha-numeric" ? "d" : "")
+          (format === "alpha-numeric" ? "D" : "")
         : null,
       include.month
         ? format === "alphabetic"
           ? monthText(this.#value("month", side))
           : zeroPad(this.#value("month", side) + 1) +
-            (format === "alpha-numeric" ? "m" : "")
+            (format === "alpha-numeric" ? "M" : "")
         : null,
       include.year
         ? String(this.#value("year", side)) +
-          (format === "alpha-numeric" ? "y" : "")
+          (format === "alpha-numeric" ? "Y" : "")
         : null,
     ]
       .filter(Boolean)
@@ -158,10 +158,12 @@ export class UnitDateFormatter {
     // has time unit
     // handle time: always all range
     if (this.#hasDateRange()) {
-      const { startDate, endDate } = this.#formatDateRange("alpha-numeric");
-      const { unionDate } = this.#formatDateRange("numeric");
+      const { startDate, endDate } = this.#formatDateRange(
+        this.#isRange("month") ? "numeric" : "alpha-numeric"
+      );
+      const { unionDate } = this.#formatDateRange("alphabetic");
       const { startTime, endTime } = this.#formatTimeRange(
-        this.#hasKey("second") ? "numeric" : "alpha-numeric"
+        this.#hasKey("minute") ? "numeric" : "alpha-numeric"
       );
       return [
         `{ ${startTime}_${startDate} - ${endTime}_${endDate} }`,
@@ -176,17 +178,21 @@ export class UnitDateFormatter {
     // handle time: no range, has range, all range
     const { unionDate } = this.#formatDateRange("alphabetic");
     const { startTime, endTime, unionTime } = this.#formatTimeRange(
-      this.#hasKey("second") ? "numeric" : "alpha-numeric"
+      this.#isRange("minute") === this.#isRange("hour") &&
+        (!this.#hasKey("second") ||
+          this.#isRange("second") === this.#isRange("minute"))
+        ? "numeric"
+        : "alpha-numeric"
     );
     return [
-      `${unionDate} {`,
+      "{",
       [
         unionTime,
         this.#hasTimeRange() ? [startTime, endTime].join(" - ") : null,
       ]
         .filter(Boolean)
         .join(":"),
-      "}",
+      `} ${unionDate}`,
     ].join(" ");
   }
 }

@@ -13,6 +13,7 @@ export const INTERVAL_LEVELS: readonly {
     unit: "second",
     every: 1,
     formatOptions: {
+      hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
     },
@@ -23,6 +24,7 @@ export const INTERVAL_LEVELS: readonly {
     unit: "second",
     every: 5,
     formatOptions: {
+      hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
     },
@@ -33,6 +35,7 @@ export const INTERVAL_LEVELS: readonly {
     unit: "second",
     every: 10,
     formatOptions: {
+      hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
     },
@@ -43,6 +46,7 @@ export const INTERVAL_LEVELS: readonly {
     unit: "second",
     every: 30,
     formatOptions: {
+      hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
     },
@@ -94,6 +98,7 @@ export const INTERVAL_LEVELS: readonly {
     every: 1,
     formatOptions: {
       day: "2-digit",
+      month: "short",
       hour: "2-digit",
     },
   },
@@ -104,6 +109,7 @@ export const INTERVAL_LEVELS: readonly {
     every: 2,
     formatOptions: {
       day: "2-digit",
+      month: "short",
       hour: "2-digit",
     },
   },
@@ -114,6 +120,7 @@ export const INTERVAL_LEVELS: readonly {
     every: 4,
     formatOptions: {
       day: "2-digit",
+      month: "short",
       hour: "2-digit",
     },
   },
@@ -124,6 +131,7 @@ export const INTERVAL_LEVELS: readonly {
     every: 12,
     formatOptions: {
       day: "2-digit",
+      month: "short",
       hour: "2-digit",
     },
   },
@@ -133,8 +141,8 @@ export const INTERVAL_LEVELS: readonly {
     unit: "day",
     every: 1,
     formatOptions: {
-      month: "short",
       day: "2-digit",
+      month: "short",
     },
   },
   {
@@ -143,8 +151,8 @@ export const INTERVAL_LEVELS: readonly {
     unit: "day",
     every: 5,
     formatOptions: {
-      month: "short",
       day: "2-digit",
+      month: "short",
     },
   },
   {
@@ -153,8 +161,8 @@ export const INTERVAL_LEVELS: readonly {
     unit: "day",
     every: 15,
     formatOptions: {
-      month: "short",
       day: "2-digit",
+      month: "short",
     },
   },
   {
@@ -198,4 +206,4 @@ export const INTERVAL_LEVELS: readonly {
   },
 ] as const;
 
-export const INTERVAL_DENSITY_MULTIPLIER = 3;
+export const INTERVAL_DENSITY_MULTIPLIER = 2.2;

@@ -7,8 +7,9 @@ export function getFormatter(
   let formatter = formatterCache.get(level);
 
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-US", {
+    formatter = new Intl.DateTimeFormat("en-GB", {
       timeZone: "UTC",
+      hourCycle: "h23",
       ...options,
     });
     formatterCache.set(level, formatter);
