@@ -80,8 +80,9 @@ export class TimeDetailGroup extends Container {
 
     const newStaticWidth = this.#timeDetailText.width + DETAIL_BOX_PAD * 2;
     if (
+      !resize &&
       Math.abs(this.#detailStaticWidth - newStaticWidth) <=
-      DETAIL_WIDTH_ANIMATE_THRESHOLD
+        DETAIL_WIDTH_ANIMATE_THRESHOLD
     )
       return false;
     this.#detailStaticWidth = newStaticWidth;
