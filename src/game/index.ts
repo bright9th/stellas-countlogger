@@ -69,7 +69,7 @@ export class Game {
     const loadingScene = (this.#currentScene = new LoadingScene());
     this.#container.addChild(loadingScene);
 
-    this.#app.ticker.maxFPS = 60;
+    // this.#app.ticker.maxFPS = 60;
     this.#app.ticker.add(loadingScene.update, loadingScene);
 
     this.#initialized = true;

@@ -1,6 +1,6 @@
 import {
+  FederatedPointerEvent,
   FederatedWheelEvent,
-  Rectangle,
   Sprite,
   Text,
   Texture,
@@ -29,16 +29,14 @@ import { Easing } from "../../../../shared/MathUtils/Easing";
 export class TimeAxis extends CContainer {
   readonly #profiler = new CPUProfiler(false);
 
-  readonly #hitArea = new Rectangle();
   readonly #mask = new Sprite(Texture.WHITE);
+  readonly #pointerArea = new Sprite({ zIndex: 10 });
   readonly #strips: Sprite[] = [];
   readonly #boxes: Sprite[] = [];
   readonly #texts: Text[] = [];
 
   readonly timeRange = new TimeRange();
   readonly #updateGraphLabel: UpdateGraphLabelFunc = null!;
-
-  #scrollAnimator: NumberAnimator = new NumberAnimator();
 
   #gameResizedFlag = false;
 
@@ -49,27 +47,65 @@ export class TimeAxis extends CContainer {
     this.sortableChildren = true;
     this.addChild(this.#mask);
 
-    this.#scrollAnimator.setFunc((startValue, targetValue, t) => {
-      const current = MathUtils.lerp(startValue, targetValue, Easing.linear(t));
-      return current;
-    });
-    this.#scrollAnimator.setStartValue(0);
-
     globalThis.App.game!.container.on(
       "resize",
       () => (this.#gameResizedFlag = true)
     );
 
-    // scroll event
-    this.hitArea = this.#hitArea;
-    this.eventMode = "static";
-    this.onWheel = this.onWheel.bind(this);
-    this.on("wheel", this.onWheel);
+    // pointer events
+    this.#pointerArea.eventMode = "static";
+    this.#pointerArea.cursor = "move";
+    // drag
+    this.#moveAnimator.setFunc((startValue, targetValue, t) => {
+      const current = MathUtils.lerp(startValue, targetValue, Easing.out(t));
+      this.timeRange.move(current);
+      return current;
+    });
+    this.#moveAnimator.setStartValue(0);
+    this.startDragging = this.startDragging.bind(this);
+    this.globalDragging = this.globalDragging.bind(this);
+    this.stopDragging = this.stopDragging.bind(this);
+    this.#pointerArea.on("pointerdown", this.startDragging);
+    this.#pointerArea.on("globalpointermove", this.globalDragging);
+    this.#pointerArea.on("pointerup", this.stopDragging);
+    this.#pointerArea.on("pointerupoutside", this.stopDragging);
+    this.#pointerArea.on("pointercancel", this.stopDragging);
+    // scroll
+    this.#scrollAnimator.setFunc((startValue, targetValue, t) => {
+      const current = MathUtils.lerp(startValue, targetValue, Easing.linear(t));
+      return current;
+    });
+    this.#scrollAnimator.setStartValue(0);
+    this.zoom = this.zoom.bind(this);
+    this.#pointerArea.on("wheel", this.zoom);
+    this.addChild(this.#pointerArea);
   }
 
-  onWheel(event: FederatedWheelEvent) {
+  #moveAnimator: NumberAnimator = new NumberAnimator();
+  #moveAnimationTriggered = false;
+  #dragging = false;
+  #dragStartX = 0;
+  #dragCurrentX = 0;
+  startDragging(event: FederatedPointerEvent) {
+    this.#moveAnimator.terminate();
+    this.#dragging = true;
+    this.#dragCurrentX = this.#dragStartX = event.x;
+  }
+  globalDragging(event: FederatedPointerEvent) {
+    if (!this.#dragging) return;
+    this.#dragCurrentX = event.globalX;
+  }
+  stopDragging() {
+    this.#dragging = false;
+    this.#moveAnimationTriggered = false;
+  }
+
+  #scrollAnimator: NumberAnimator = new NumberAnimator();
+  #scrollX = 0;
+  zoom(event: FederatedWheelEvent) {
     this.#scrollAnimator.terminate();
     const scroll = -event.deltaY;
+    this.#scrollX = event.getLocalPosition(this).x;
     this.#scrollAnimator.setStartValue(
       scroll +
         this.#scrollAnimator.currentValue! * SCROLL_MULTIPLIER_RETENTION_RATIO
@@ -87,31 +123,44 @@ export class TimeAxis extends CContainer {
     topLeftPosition.y += PANEL_PADDING;
     bottomRightPosition.x -= PANEL_PADDING;
     bottomRightPosition.y -= PANEL_PADDING;
+    const centreX = (topLeftPosition.x + bottomRightPosition.x) / 2;
 
     this.#profiler.begin();
 
-    this.#hitArea.set(
-      topLeftPosition.x,
-      topLeftPosition.y,
-      bottomRightPosition.x - topLeftPosition.x,
-      bottomRightPosition.y - topLeftPosition.y
+    this.timeRange.zoom(
+      this.#scrollAnimator.currentValue! * ticker.deltaMS,
+      ((this.#scrollX - centreX) * 2) / DESIGN_WIDTH
     );
-    this.timeRange.zoom(this.#scrollAnimator.currentValue! * ticker.deltaMS);
+    if (this.#dragging) {
+      this.timeRange.move(
+        (this.#dragStartX - this.#dragCurrentX) / DESIGN_WIDTH
+      );
+      this.#dragStartX = this.#dragCurrentX;
+    } else if (
+      !this.#moveAnimator.hasAnimation &&
+      !this.#moveAnimationTriggered &&
+      this.#dragStartX - this.#dragCurrentX !== 0
+    ) {
+      this.#moveAnimationTriggered = true;
+      const t = (this.#dragStartX - this.#dragCurrentX) / DESIGN_WIDTH;
+      this.#moveAnimator.setStartValue(t * 2);
+      this.#moveAnimator.animate(0, Math.sqrt(Math.abs(t * 2) * 1000) * 100);
+    }
 
     if (!this.timeRange.getTimestampChanged() && !this.#gameResizedFlag) {
       this.#scrollAnimator.terminate();
       return;
     }
     this.#gameResizedFlag = false;
-    this.#profiler.checkpoint("scroll-zoom");
-
-    const centreX = (topLeftPosition.x + bottomRightPosition.x) / 2;
+    this.#profiler.checkpoint("pointer-events");
 
     this.#mask.position.set(topLeftPosition.x, topLeftPosition.y);
     this.#mask.setSize(
       bottomRightPosition.x - topLeftPosition.x,
       bottomRightPosition.y - topLeftPosition.y
     );
+    this.#pointerArea.position = this.#mask.position;
+    this.#pointerArea.setSize(this.#mask.getSize());
     this.#profiler.checkpoint("mask-rect");
 
     const startTimestamp = this.timeRange.startTimestamp;
