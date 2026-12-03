@@ -27,6 +27,10 @@ export class TimeRange {
   }
 
   constructor() {
+    this.reset();
+  }
+
+  reset() {
     // TODO test to remove
     this.#startTimestamp = Date.UTC(2025, 0, 1);
     this.#endTimestamp = Date.UTC(2026, 0, 1);
