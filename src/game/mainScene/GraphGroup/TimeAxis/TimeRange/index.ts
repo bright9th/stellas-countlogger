@@ -31,9 +31,10 @@ export class TimeRange {
   }
 
   reset() {
-    // TODO test to remove
-    this.#startTimestamp = Date.UTC(2025, 0, 1);
-    this.#endTimestamp = Date.UTC(2026, 0, 1);
+    // default fallback
+    const now = Date.now();
+    this.#startTimestamp = now - 10 * 60 * 1000;
+    this.#endTimestamp = now + 10 * 60 * 1000;
   }
 
   move(t: number) {
