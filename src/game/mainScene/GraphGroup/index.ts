@@ -9,6 +9,10 @@ export class GraphGroup extends CContainer {
   readonly #countAxis: CountAxis = null!;
   readonly #timeAxis: TimeAxis = null!;
   readonly #plot: Plot = null!;
+  #pointerEventsEnabled = true;
+  get pointerEventsEnabled() {
+    return this.#pointerEventsEnabled;
+  }
 
   constructor(param: GraphGroupConstructorParam) {
     super();
@@ -21,5 +25,10 @@ export class GraphGroup extends CContainer {
 
   protected onUpdate(ticker: Ticker): void {
     this.#timeAxis.update(ticker);
+    this.#countAxis.update(ticker);
+  }
+
+  setPointerEventsEnabled(enabled: boolean) {
+    this.#timeAxis.setPointerEventsEnabled(enabled);
   }
 }
