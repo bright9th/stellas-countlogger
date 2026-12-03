@@ -53,7 +53,7 @@ export class TimeAxis extends CContainer {
     );
 
     // pointer events
-    this.#pointerArea.eventMode = "static";
+    this.#pointerArea.eventMode = "dynamic";
     this.#pointerArea.cursor = "move";
     // drag
     this.#moveAnimator.setFunc((startValue, targetValue, t) => {
