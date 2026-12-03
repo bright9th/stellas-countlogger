@@ -206,4 +206,6 @@ export const INTERVAL_LEVELS: readonly {
   },
 ] as const;
 
-export const INTERVAL_DENSITY_MULTIPLIER = 2.2;
+export const INTERVAL_DENSITY_MULTIPLIER_AT_DESIGN_WIDTH = 2.2; // calibrated
+export const INTERVAL_DENSITY_MULTIPLIER =
+  INTERVAL_DENSITY_MULTIPLIER_AT_DESIGN_WIDTH * 2;

@@ -12,6 +12,7 @@ import { MathUtils } from "../../../../shared/MathUtils";
 import {
   SCROLL_DISTANCE_TO_TIME_RATIO,
   SCROLL_MULTIPLIER_RETENTION_RATIO,
+  TIME_AXIS_FULL_X_RANGE,
   TIME_AXIS_LABEL_FONTSIZE,
   TIME_AXIS_LABEL_PADDING,
   TIME_AXIS_LINE_COLOR,
@@ -19,7 +20,6 @@ import {
   TIME_AXIS_TEXT_COLOR,
   TIME_AXIS_TEXTBOX_COLOR,
 } from "./constants";
-import { DESIGN_WIDTH } from "../../../../shared/constants/canvas";
 import { CContainer } from "../../../../shared/components/pixijs/Container";
 import { NumberAnimator } from "../../../../shared/NumberAnimator";
 import type { TimeAxisConstructorParam, UpdateGraphLabelFunc } from "./type";
@@ -129,11 +129,11 @@ export class TimeAxis extends CContainer {
 
     this.timeRange.zoom(
       this.#scrollAnimator.currentValue! * ticker.deltaMS,
-      ((this.#scrollX - centreX) * 2) / DESIGN_WIDTH
+      ((this.#scrollX - centreX) * 2) / TIME_AXIS_FULL_X_RANGE
     );
     if (this.#dragging) {
       this.timeRange.move(
-        (this.#dragStartX - this.#dragCurrentX) / DESIGN_WIDTH
+        (this.#dragStartX - this.#dragCurrentX) / TIME_AXIS_FULL_X_RANGE
       );
       this.#dragStartX = this.#dragCurrentX;
     } else if (
@@ -142,9 +142,10 @@ export class TimeAxis extends CContainer {
       this.#dragStartX - this.#dragCurrentX !== 0
     ) {
       this.#moveAnimationTriggered = true;
-      const t = (this.#dragStartX - this.#dragCurrentX) / DESIGN_WIDTH;
-      this.#moveAnimator.setStartValue(t * 2);
-      this.#moveAnimator.animate(0, Math.sqrt(Math.abs(t * 2) * 1000) * 100);
+      const t =
+        (this.#dragStartX - this.#dragCurrentX) / TIME_AXIS_FULL_X_RANGE;
+      this.#moveAnimator.setStartValue(t);
+      this.#moveAnimator.animate(0, Math.sqrt(Math.abs(t) * 1000) * 100);
     }
 
     if (!this.timeRange.getTimestampChanged() && !this.#gameResizedFlag) {
@@ -180,14 +181,14 @@ export class TimeAxis extends CContainer {
               MathUtils.lerp(
                 centerTimestamp,
                 startTimestamp,
-                (centreX - topLeftPosition.x) / (DESIGN_WIDTH / 2)
+                (centreX - topLeftPosition.x) / (TIME_AXIS_FULL_X_RANGE / 2)
               )
             ),
             visibleEndTimestamp: Math.round(
               MathUtils.lerp(
                 centerTimestamp,
                 endTimestamp,
-                (bottomRightPosition.x - centreX) / (DESIGN_WIDTH / 2)
+                (bottomRightPosition.x - centreX) / (TIME_AXIS_FULL_X_RANGE / 2)
               )
             ),
           }
@@ -195,7 +196,11 @@ export class TimeAxis extends CContainer {
     );
     this.#profiler.checkpoint("update-label");
 
-    while (this.#strips.length < secondaryIntervals.length) {
+    while (
+      this.#strips.length <
+      (secondaryIntervals.length === 0 ? primaryIntervals : secondaryIntervals)
+        .length
+    ) {
       const strip = new Sprite(Texture.WHITE);
       strip.zIndex = 1;
       strip.anchor.set(0.5, 0);
@@ -228,6 +233,7 @@ export class TimeAxis extends CContainer {
         },
       });
       text.zIndex = 3;
+      text.anchor.set(0, 1);
       text.mask = this.#mask;
       this.#texts.push(text);
       this.addChild(text);
@@ -235,13 +241,14 @@ export class TimeAxis extends CContainer {
     this.#profiler.checkpoint("new-texts");
 
     // NOTE primary intervals will always overlap secondary intervals
-    let t;
-    let currentX;
+    let t: number;
+    let currentX: number;
     // let lastX: number | null = null;
     // let shortestDistancePx = Number.MAX_SAFE_INTEGER;
     let primaryI = primaryIntervals.length - 1;
+    let secondaryI = secondaryIntervals.length - 1;
     for (
-      let secondaryI = secondaryIntervals.length - 1;
+      ;
       secondaryI >= 0 || (secondaryIntervals.length === 0 && primaryI >= 0);
       secondaryI--
     ) {
@@ -257,8 +264,8 @@ export class TimeAxis extends CContainer {
         ((secondaryInterval ?? primaryInterval)!.timestamp - startTimestamp) /
         (endTimestamp - startTimestamp);
       currentX = MathUtils.lerp(
-        centreX - DESIGN_WIDTH / 2,
-        centreX + DESIGN_WIDTH / 2,
+        centreX - TIME_AXIS_FULL_X_RANGE / 2,
+        centreX + TIME_AXIS_FULL_X_RANGE / 2,
         t
       );
       // if (lastX) {
@@ -276,51 +283,31 @@ export class TimeAxis extends CContainer {
             !secondaryInterval && primaryInterval ? primaryI : secondaryI
           ];
         primaryI--;
-        text.visible = false;
-        box.visible = false;
-        strip.visible = false;
+        text.visible = box.visible = strip.visible = true;
 
+        // text label
         text.text = label;
-        if (
-          currentX + text.width + TIME_AXIS_LABEL_PADDING * 2 <
-            topLeftPosition.x ||
-          currentX > bottomRightPosition.x
-        )
-          continue;
-
-        text.visible = true;
-        text.anchor.set(0, 1);
-        text.rotation = 0;
         text.position.set(
           currentX + TIME_AXIS_LABEL_PADDING,
           bottomRightPosition.y - TIME_AXIS_LABEL_PADDING
         );
-
         // text box
-        box.visible = true;
         box.position.set(currentX, bottomRightPosition.y);
         box.setSize(
           text.width + TIME_AXIS_LABEL_PADDING * 2,
           text.height + TIME_AXIS_LABEL_PADDING * 2
         );
-
         // primary line
-        strip.visible = true;
-        strip.position.set(currentX, topLeftPosition.y);
-        strip.height = bottomRightPosition.y;
         strip.alpha = 1;
-      } else {
-        const strip = this.#strips[secondaryI];
-        strip.visible = false;
-
-        if (currentX < topLeftPosition.x || currentX > bottomRightPosition.x)
-          continue;
-
-        // secondary line
-        strip.visible = true;
         strip.position.set(currentX, topLeftPosition.y);
         strip.height = bottomRightPosition.y;
+      } else {
+        // secondary line
+        const strip = this.#strips[secondaryI];
+        strip.visible = true;
         strip.alpha = 0.5;
+        strip.position.set(currentX, topLeftPosition.y);
+        strip.height = bottomRightPosition.y;
       }
     }
     this.#profiler.checkpoint("draw-graph");

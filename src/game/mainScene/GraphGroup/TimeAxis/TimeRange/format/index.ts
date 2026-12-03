@@ -82,6 +82,9 @@ export function getDateLabelIntervals(
       cacheIndex++;
     }
   );
+  // remove trailing elements outside the new range
+  while (cacheIndex < currentIntervalsCache.length)
+    currentIntervalsCache.splice(cacheIndex, 1);
 
   currentIntervalLevelCache.set(interval.level, !!intervalLevelOffset);
 
