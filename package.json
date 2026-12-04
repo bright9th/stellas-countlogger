@@ -1,7 +1,7 @@
 {
   "name": "stellas-countlogger",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Stella Sora discord server count logging viewer",
   "keywords": [],
   "license": "MIT",
