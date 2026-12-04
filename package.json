@@ -1,7 +1,7 @@
 {
   "name": "stellas-countlogger",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Stella Sora discord server count logging viewer",
   "keywords": [],
   "license": "MIT",
@@ -16,10 +16,12 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@duckdb/duckdb-wasm": "1.33.1-dev57.0",
     "pixi.js": "^8.22.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@pixi/devtools": "^2.0.1",
     "eslint": "^10.14.0",
     "gh-pages": "^6.3.0",
     "globals": "^17.14.0",
