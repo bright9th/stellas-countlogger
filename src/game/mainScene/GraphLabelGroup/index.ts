@@ -146,7 +146,6 @@ export class GraphLabelGroup extends Container {
           (this.#countDetailGroup.detailStaticWidth + DETAIL_GROUP_GAP) / 2,
         DETAIL_BOX_ANIMATION_MS
       );
-      console.log(countGroupCentreY, countGroupSplitY);
     } else {
       this.#countTextPositionAnimator.animate(
         countGroupCentreY,

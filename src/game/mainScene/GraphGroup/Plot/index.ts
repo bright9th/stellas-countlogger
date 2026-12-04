@@ -193,9 +193,6 @@ export class Plot extends Container {
           .fill(COLORS.foreground);
       }
     }
-
-    this.#drawEndpointArrow(true);
-    this.#drawEndpointArrow(false);
   }
 
   #drawNormalConnections() {
@@ -260,36 +257,6 @@ export class Plot extends Container {
         .lineTo(x1 + (x2 - x1) * endRatio, y1 + (y2 - y1) * endRatio)
         .stroke({ width: 2, color: COLORS.secondary, alpha: 0.5 });
     }
-  }
-
-  #drawEndpointArrow(isLeft: boolean) {
-    if (this.#positions.length < 2) return;
-    const endpoint = isLeft ? this.#positions[0] : this.#positions.at(-1)!;
-    const neighbor = isLeft ? this.#positions[1] : this.#positions.at(-2)!;
-    const bound = isLeft ? this.#plotBounds.left : this.#plotBounds.right;
-    const outside = isLeft ? endpoint.x < bound : endpoint.x > bound;
-    if (!outside || endpoint.x === neighbor.x) return;
-
-    const ratio = (bound - neighbor.x) / (endpoint.x - neighbor.x);
-    const y = neighbor.y + (endpoint.y - neighbor.y) * ratio;
-    const direction = isLeft ? -1 : 1;
-    const tipX = bound + direction * -1;
-    const tipY = y;
-    const angle = Math.atan2(endpoint.y - neighbor.y, endpoint.x - neighbor.x);
-    const outwardAngle = isLeft ? angle + Math.PI : angle;
-    const arrowLength = 10;
-    this.#drawing
-      .moveTo(tipX, tipY)
-      .lineTo(
-        tipX - arrowLength * Math.cos(outwardAngle - 0.55),
-        tipY - arrowLength * Math.sin(outwardAngle - 0.55)
-      )
-      .moveTo(tipX, tipY)
-      .lineTo(
-        tipX - arrowLength * Math.cos(outwardAngle + 0.55),
-        tipY - arrowLength * Math.sin(outwardAngle + 0.55)
-      )
-      .stroke({ width: 2, color: COLORS.secondary, alpha: 1 });
   }
 
   #handlePointerMove(event: FederatedPointerEvent) {
