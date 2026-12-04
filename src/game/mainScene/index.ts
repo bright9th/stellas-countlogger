@@ -7,13 +7,15 @@ import type { Ticker } from "pixi.js";
 import { normalizeCountGraphRows } from "./GraphGroup/Plot/data";
 import { err } from "../../shared/log";
 import { ResetButton } from "./ResetButton";
-import { MOBILE_BREAKPOINT } from "./const";
+import { MOBILE_BREAKPOINT, PANEL_PADDING } from "./const";
+import { GitHubLink } from "../GitHubLink";
 
 export class MainScene extends CContainer {
   #backgroundPanel: BackgroundPanel = null!;
   #graphLabelGroup: GraphLabelGroup = null!;
   #graphGroup: GraphGroup = null!;
   #resetButton: ResetButton = null!;
+  readonly #githubLink = new GitHubLink(PANEL_PADDING * 0.8, COLORS.dark);
   #historyBounds: { start: number; end: number } | null = null;
   #historyReady = false;
   #queryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -56,7 +58,8 @@ export class MainScene extends CContainer {
       this.#graphLabelGroup,
       this.#graphGroup,
       this.#graphLabelGroup.loadingSpinnerOverlay,
-      this.#resetButton
+      this.#resetButton,
+      this.#githubLink
     );
     void this.#loadHistory();
   }
@@ -72,6 +75,11 @@ export class MainScene extends CContainer {
     this.#graphLabelGroup.setMobile(mobile);
     this.#graphLabelGroup.updateLayout(true);
     this.#resetButton.updatePosition();
+    const topLeft = globalThis.App.game!.topLeftPosition;
+    this.#githubLink.position.set(
+      topLeft.x + PANEL_PADDING / 2,
+      topLeft.y + PANEL_PADDING / 2
+    );
   }
 
   async #loadHistory(): Promise<void> {

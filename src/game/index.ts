@@ -1,12 +1,13 @@
 import { Application, Container } from "pixi.js";
 import { COLORS } from "../shared/constants/colors";
 import { LoadingScene } from "./loadingScene";
-import { MainScene } from "./mainScene";
 import type { CContainer } from "../shared/components/pixijs/Container";
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from "../shared/constants/canvas";
+import { isMobileDevice } from "./loadingScene/deviceCapability";
 
 export class Game {
   #initialized: boolean = false;
+  #mobileAccessBlocked = isMobileDevice();
   #app: Application;
   get app() {
     return this.#app;
@@ -45,6 +46,28 @@ export class Game {
   }
 
   #currentScene!: CContainer; // TODO make scene manager
+  #resolveMobileProceed: (() => void) | null = null;
+  #mobileProceedPromise: Promise<void> | null = null;
+  get mobileAccessBlocked() {
+    return this.#mobileAccessBlocked;
+  }
+
+  waitForMobileProceed(): Promise<void> {
+    if (!this.#mobileAccessBlocked) return Promise.resolve();
+    if (!this.#mobileProceedPromise) {
+      this.#mobileProceedPromise = new Promise((resolve) => {
+        this.#resolveMobileProceed = resolve;
+      });
+    }
+    return this.#mobileProceedPromise;
+  }
+
+  #proceedAnyway = () => {
+    if (!this.#mobileAccessBlocked) return;
+    this.#mobileAccessBlocked = false;
+    this.#resolveMobileProceed?.();
+    this.#resolveMobileProceed = null;
+  };
 
   constructor() {
     this.#app = new Application();
@@ -66,7 +89,10 @@ export class Game {
     this.#container = new Container();
     this.#app.stage.addChild(this.#container);
 
-    const loadingScene = (this.#currentScene = new LoadingScene());
+    const loadingScene = (this.#currentScene = new LoadingScene(
+      this.#mobileAccessBlocked,
+      this.#proceedAnyway
+    ));
     this.#container.addChild(loadingScene);
 
     // this.#app.ticker.maxFPS = 60;
@@ -75,7 +101,11 @@ export class Game {
     this.#initialized = true;
   }
 
-  start(): void {
+  async start(): Promise<void> {
+    if (this.mobileAccessBlocked) return;
+
+    const { MainScene } = await import("./mainScene");
+
     this.#container.removeChild(this.#currentScene);
     this.#app.ticker.remove(this.#currentScene.update, this.#currentScene);
 
