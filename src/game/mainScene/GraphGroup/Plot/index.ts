@@ -4,16 +4,21 @@ import {
   FederatedWheelEvent,
   Graphics,
   Rectangle,
+  Sprite,
   Text,
+  Texture,
 } from "pixi.js";
 import { getPanelHorizontalPadding, PANEL_PADDING } from "../../const";
 import { COLORS } from "../../../../shared/constants/colors";
+import { err } from "../../../../shared/log";
 import { GRAPH_AXIS_HORIZONTAL_RANGE } from "../shared/GraphAxis/const";
 import type { CountGraphPoint } from "./data";
 import {
   PLOT_TARGET_POINT_SPACING,
   PLOT_POINT_RADIUS,
   PLOT_HIT_RADIUS,
+  BACKGROUND_REVEAL_DELAY_YEARS,
+  YEAR_DURATION,
 } from "./const";
 
 type PlotCallbacks = {
@@ -27,6 +32,10 @@ type PointPosition = { x: number; y: number; point: CountGraphPoint };
 
 export class Plot extends Container {
   readonly #mask = new Graphics();
+  readonly #leftBackground = new Sprite(Texture.EMPTY);
+  readonly #rightBackground = new Sprite(Texture.EMPTY);
+  readonly #leftBackgroundMask = new Graphics();
+  readonly #rightBackgroundMask = new Graphics();
   readonly #drawing = new Graphics();
   readonly #tooltipLayer = new Container();
   readonly #tooltipBackground = new Graphics();
@@ -42,6 +51,7 @@ export class Plot extends Container {
   #points: CountGraphPoint[] = [];
   #positions: PointPosition[] = [];
   #historyBounds: { start: number; end: number } | null = null;
+  #backgroundLoaded = false;
   #callbacks: PlotCallbacks | null = null;
   #bounds = { left: 0, right: 0, top: 0, bottom: 0 };
   #plotBounds = { left: 0, right: 0, top: 0, bottom: 0 };
@@ -50,10 +60,21 @@ export class Plot extends Container {
     super();
     this.eventMode = "static";
     this.cursor = "move";
+    this.#leftBackground.alpha = 0.5;
+    this.#rightBackground.alpha = 0.5;
+    this.#leftBackground.mask = this.#leftBackgroundMask;
+    this.#rightBackground.mask = this.#rightBackgroundMask;
     this.#drawing.mask = this.#mask;
     this.#tooltipText.position.set(12, 10);
     this.#tooltipLayer.addChild(this.#tooltipBackground, this.#tooltipText);
-    this.addChild(this.#mask, this.#drawing);
+    this.addChild(
+      this.#mask,
+      this.#leftBackground,
+      this.#rightBackground,
+      this.#drawing,
+      this.#leftBackgroundMask,
+      this.#rightBackgroundMask
+    );
     this.#tooltipBackground.visible = false;
     this.#tooltipText.visible = false;
     this.on("pointerdown", (event) => this.#callbacks?.startDragging(event));
@@ -66,6 +87,7 @@ export class Plot extends Container {
     this.on("pointerupoutside", () => this.#callbacks?.stopDragging());
     this.on("pointercancel", () => this.#callbacks?.stopDragging());
     this.on("wheel", (event) => this.#callbacks?.zoom(event));
+    void this.#loadBackgroundTexture();
   }
 
   setCallbacks(callbacks: PlotCallbacks) {
@@ -188,6 +210,7 @@ export class Plot extends Container {
   #draw(timeRange: { start: number; end: number }) {
     this.#drawing.clear();
     this.#drawHistoryBounds(timeRange);
+    this.#updateBackgrounds(timeRange);
     this.#drawNormalConnections();
 
     for (const { x, y, point } of this.#positions) {
@@ -230,6 +253,84 @@ export class Plot extends Container {
     }
   }
 
+  #updateBackgrounds(timeRange: { start: number; end: number }) {
+    const historyBounds = this.#historyBounds;
+    if (!historyBounds || !this.#backgroundLoaded) {
+      this.#leftBackground.visible = false;
+      this.#rightBackground.visible = false;
+      this.#leftBackgroundMask.clear();
+      this.#rightBackgroundMask.clear();
+      return;
+    }
+
+    const imageHeight = this.#bounds.bottom - this.#bounds.top;
+    const imageWidth =
+      imageHeight *
+      (this.#leftBackground.texture.width /
+        this.#leftBackground.texture.height);
+    const leftYearsPast =
+      (historyBounds.start - timeRange.start) / YEAR_DURATION;
+    const rightYearsPast = (timeRange.end - historyBounds.end) / YEAR_DURATION;
+
+    this.#updateBackground(
+      this.#leftBackground,
+      this.#leftBackgroundMask,
+      leftYearsPast,
+      imageWidth,
+      imageHeight,
+      true
+    );
+    this.#updateBackground(
+      this.#rightBackground,
+      this.#rightBackgroundMask,
+      rightYearsPast,
+      imageWidth,
+      imageHeight,
+      false
+    );
+  }
+
+  #updateBackground(
+    sprite: Sprite,
+    mask: Graphics,
+    yearsPast: number,
+    naturalWidth: number,
+    height: number,
+    fromLeft: boolean
+  ) {
+    mask.clear();
+    const traveledPixels = Math.max(
+      0,
+      Math.floor(yearsPast - BACKGROUND_REVEAL_DELAY_YEARS)
+    );
+    sprite.visible = traveledPixels > 0 && height > 0;
+    if (!sprite.visible) return;
+
+    const centerX = (this.#bounds.left + this.#bounds.right) / 2;
+    const centerTravel =
+      (this.#bounds.right - this.#bounds.left + naturalWidth) / 2;
+    const stretchWidth = Math.max(0, traveledPixels - centerTravel);
+    const width = naturalWidth + stretchWidth;
+    const x =
+      stretchWidth > 0
+        ? centerX - width / 2
+        : fromLeft
+          ? this.#bounds.left - naturalWidth + traveledPixels
+          : this.#bounds.right - traveledPixels;
+    sprite.position.set(x, this.#bounds.top);
+    sprite.width = width;
+    sprite.height = height;
+
+    mask
+      .rect(
+        this.#bounds.left,
+        this.#bounds.top,
+        this.#bounds.right - this.#bounds.left,
+        height
+      )
+      .fill(0xffffff);
+  }
+
   #drawNormalConnections() {
     let previous: PointPosition | null = null;
     let previousIndex = -1;
@@ -242,6 +343,7 @@ export class Plot extends Container {
           previousIndex = index;
           continue;
         }
+
         if (index - previousIndex === 1) {
           this.#strokeSegment(
             previous.x,
@@ -291,6 +393,20 @@ export class Plot extends Container {
         .moveTo(x1 + (x2 - x1) * startRatio, y1 + (y2 - y1) * startRatio)
         .lineTo(x1 + (x2 - x1) * endRatio, y1 + (y2 - y1) * endRatio)
         .stroke({ width: 2, color: COLORS.secondary, alpha: 0.5 });
+    }
+  }
+
+  async #loadBackgroundTexture() {
+    try {
+      const image = new Image();
+      image.src = `${import.meta.env.BASE_URL}kohaku.jpg`;
+      await image.decode();
+      const texture = Texture.from(image);
+      this.#leftBackground.texture = texture;
+      this.#rightBackground.texture = texture;
+      this.#backgroundLoaded = true;
+    } catch (error) {
+      err("[PLOT:BACKGROUND]", "Could not load graph background:", error);
     }
   }
 

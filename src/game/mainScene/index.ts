@@ -8,14 +8,28 @@ import { normalizeCountGraphRows } from "./GraphGroup/Plot/data";
 import { err } from "../../shared/log";
 import { ResetButton } from "./ResetButton";
 import { MOBILE_BREAKPOINT, PANEL_PADDING } from "./const";
-import { GitHubLink } from "../GitHubLink";
+import { ExternalLink } from "../ExternalLink";
+import {
+  OFFICIAL_DISCORD_SERVER_URL,
+  REPOSITORY_URL,
+} from "../../shared/constants/link";
 
 export class MainScene extends CContainer {
   #backgroundPanel: BackgroundPanel = null!;
   #graphLabelGroup: GraphLabelGroup = null!;
   #graphGroup: GraphGroup = null!;
   #resetButton: ResetButton = null!;
-  readonly #githubLink = new GitHubLink(PANEL_PADDING * 0.8, COLORS.dark);
+  readonly #githubLink = new ExternalLink(
+    PANEL_PADDING * 0.8,
+    "github-logo.png",
+    REPOSITORY_URL,
+    COLORS.dark
+  );
+  readonly #discordLink = new ExternalLink(
+    PANEL_PADDING * 0.8,
+    "discord-logo.jpg",
+    OFFICIAL_DISCORD_SERVER_URL
+  );
   #historyBounds: { start: number; end: number } | null = null;
   #historyReady = false;
   #queryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -59,7 +73,8 @@ export class MainScene extends CContainer {
       this.#graphGroup,
       this.#graphLabelGroup.loadingSpinnerOverlay,
       this.#resetButton,
-      this.#githubLink
+      this.#githubLink,
+      this.#discordLink
     );
     void this.#loadHistory();
   }
@@ -78,6 +93,10 @@ export class MainScene extends CContainer {
     const topLeft = globalThis.App.game!.topLeftPosition;
     this.#githubLink.position.set(
       topLeft.x + PANEL_PADDING / 2,
+      topLeft.y + PANEL_PADDING / 2
+    );
+    this.#discordLink.position.set(
+      topLeft.x + PANEL_PADDING / 2 + PANEL_PADDING * 0.8 + 8,
       topLeft.y + PANEL_PADDING / 2
     );
   }

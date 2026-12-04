@@ -2,18 +2,33 @@ import { Container, Graphics, Rectangle, Text, Ticker } from "pixi.js";
 import { COLORS } from "../../shared/constants/colors";
 import { CContainer } from "../../shared/components/pixijs/Container";
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from "../../shared/constants/canvas";
-import { GitHubLink } from "../GitHubLink";
-import { SPINNER_WIDTH } from "./const";
+import { ExternalLink } from "../ExternalLink";
+import {
+  PROCEED_BUTTON_HEIGHT,
+  PROCEED_BUTTON_WIDTH,
+  SPINNER_WIDTH,
+} from "./const";
 import { PANEL_PADDING } from "../mainScene/const";
-
-const PROCEED_BUTTON_WIDTH = 260;
-const PROCEED_BUTTON_HEIGHT = 56;
+import {
+  OFFICIAL_DISCORD_SERVER_URL,
+  REPOSITORY_URL,
+} from "../../shared/constants/link";
 
 export class LoadingScene extends CContainer {
   #spinner: Graphics;
   #warningText: Text | null = null;
   #proceedButton: Container | null = null;
-  readonly #githubLink = new GitHubLink(PANEL_PADDING * 0.8, COLORS.foreground);
+  readonly #githubLink = new ExternalLink(
+    PANEL_PADDING * 0.8,
+    "github-logo.png",
+    REPOSITORY_URL,
+    COLORS.foreground
+  );
+  readonly #discordLink = new ExternalLink(
+    PANEL_PADDING * 0.8,
+    "discord-logo.jpg",
+    OFFICIAL_DISCORD_SERVER_URL
+  );
   mobileAccessBlocked: boolean;
   readonly #onProceedAnyway: () => void;
 
@@ -57,7 +72,7 @@ export class LoadingScene extends CContainer {
     this.addChild(this.#spinner);
     if (this.#warningText) this.addChild(this.#warningText);
     if (this.#proceedButton) this.addChild(this.#proceedButton);
-    this.addChild(this.#githubLink);
+    this.addChild(this.#githubLink, this.#discordLink);
     this.#layout();
     this.on("added", this.#addResizeListener);
     this.on("removed", this.#removeResizeListener);
@@ -144,6 +159,10 @@ export class LoadingScene extends CContainer {
     const githubSize = PANEL_PADDING * 0.8;
     this.#githubLink.position.set(
       visibleLeft + githubSize / 2 + 8,
+      visibleTop + githubSize / 2 + 8
+    );
+    this.#discordLink.position.set(
+      visibleLeft + githubSize * 1.5 + 16,
       visibleTop + githubSize / 2 + 8
     );
 
