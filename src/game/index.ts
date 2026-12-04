@@ -4,6 +4,7 @@ import { LoadingScene } from "./loadingScene";
 import type { CContainer } from "../shared/components/pixijs/Container";
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from "../shared/constants/canvas";
 import { isMobileDevice } from "./loadingScene/deviceCapability";
+import { MAIN_TITLE_FONT_FAMILY } from "./mainScene/const";
 
 export class Game {
   #initialized: boolean = false;
@@ -104,6 +105,7 @@ export class Game {
   async start(): Promise<void> {
     if (this.mobileAccessBlocked) return;
 
+    await document.fonts.load(`italic 100px ${MAIN_TITLE_FONT_FAMILY}`);
     const { MainScene } = await import("./mainScene");
 
     this.#container.removeChild(this.#currentScene);

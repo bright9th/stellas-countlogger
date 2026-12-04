@@ -13,12 +13,30 @@ import {
   OFFICIAL_DISCORD_SERVER_URL,
   REPOSITORY_URL,
 } from "../../shared/constants/link";
+import { Text } from "pixi.js";
+import fitTextToHeight from "../../shared/components/pixijs/Text/fitTextToHeight";
+import {
+  MAIN_TITLE_COLOR,
+  MAIN_TITLE_FONT_FAMILY,
+  MAIN_TITLE_SHORT_TEXT,
+  MAIN_TITLE_TEXT,
+  MAIN_TITLE_WIDTH_PADDING,
+  MAIN_TITLE_Y,
+} from "./const";
 
 export class MainScene extends CContainer {
   #backgroundPanel: BackgroundPanel = null!;
   #graphLabelGroup: GraphLabelGroup = null!;
   #graphGroup: GraphGroup = null!;
   #resetButton: ResetButton = null!;
+  readonly #title = new Text({
+    text: MAIN_TITLE_TEXT,
+    style: {
+      fontFamily: MAIN_TITLE_FONT_FAMILY,
+      fontStyle: "italic",
+      fill: MAIN_TITLE_COLOR,
+    },
+  });
   readonly #githubLink = new ExternalLink(
     PANEL_PADDING * 0.8,
     "github-logo.png",
@@ -55,6 +73,7 @@ export class MainScene extends CContainer {
       const { start, end } = this.#historyBounds;
       this.#setHistoryTimeRange(start, end);
     });
+    this.#title.anchor.set(0.5);
 
     // resize on event
     this.onResize = this.onResize.bind(this);
@@ -69,6 +88,7 @@ export class MainScene extends CContainer {
     // hierarchy
     this.addChild(
       this.#backgroundPanel,
+      this.#title,
       this.#graphLabelGroup,
       this.#graphGroup,
       this.#graphLabelGroup.loadingSpinnerOverlay,
@@ -90,7 +110,15 @@ export class MainScene extends CContainer {
     this.#graphLabelGroup.setMobile(mobile);
     this.#graphLabelGroup.updateLayout(true);
     this.#resetButton.updatePosition();
-    const topLeft = globalThis.App.game!.topLeftPosition;
+    const game = globalThis.App.game!;
+    const topLeft = game.topLeftPosition;
+    this.#title.text = MAIN_TITLE_TEXT;
+    fitTextToHeight(this.#title, PANEL_PADDING * 0.7);
+    if (this.#title.width > game.worldSize.x - MAIN_TITLE_WIDTH_PADDING) {
+      this.#title.text = MAIN_TITLE_SHORT_TEXT;
+      fitTextToHeight(this.#title, PANEL_PADDING * 0.7);
+    }
+    this.#title.position.set(game.centerPosition.x, topLeft.y + MAIN_TITLE_Y);
     this.#githubLink.position.set(
       topLeft.x + PANEL_PADDING / 2,
       topLeft.y + PANEL_PADDING / 2
