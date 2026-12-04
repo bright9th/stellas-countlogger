@@ -64,6 +64,15 @@ export class CountAxis extends CContainer {
   get range() {
     return { start: this.#countRange.start, end: this.#countRange.end };
   }
+  get primaryStripLayer() {
+    return this.#graphAxis.primaryStripLayer;
+  }
+  get secondaryStripLayer() {
+    return this.#graphAxis.secondaryStripLayer;
+  }
+  get labelLayer() {
+    return this.#graphAxis.labelLayer;
+  }
 
   move(t: number) {
     this.#graphAxis.move(t);

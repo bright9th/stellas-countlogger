@@ -1,16 +1,17 @@
 import { Graphics } from "pixi.js";
 import { COLORS } from "../../shared/constants/colors";
-import { PANEL_PADDING } from "./const";
+import { getPanelHorizontalPadding, PANEL_PADDING } from "./const";
 
 export class BackgroundPanel extends Graphics {
   draw() {
     this.clear();
     const topLeftPosition = globalThis.App.game!.topLeftPosition;
     const worldSize = globalThis.App.game!.worldSize;
+    const horizontalPadding = getPanelHorizontalPadding();
     this.rect(
-      topLeftPosition.x + PANEL_PADDING,
+      topLeftPosition.x + horizontalPadding,
       topLeftPosition.y + PANEL_PADDING,
-      worldSize.x - PANEL_PADDING * 2,
+      worldSize.x - horizontalPadding * 2,
       worldSize.y - PANEL_PADDING * 2
     );
     this.fill(COLORS.foreground);

@@ -5,7 +5,7 @@ import { CContainer } from "../../../shared/components/pixijs/Container";
 import type { Ticker } from "pixi.js";
 import type { GraphGroupConstructorParam } from "./type";
 import type { CountGraphPoint } from "./Plot/data";
-import { PANEL_PADDING } from "../const";
+import { getPanelHorizontalPadding } from "../const";
 import { GRAPH_AXIS_HORIZONTAL_RANGE } from "./shared/GraphAxis/const";
 
 export class GraphGroup extends CContainer {
@@ -35,7 +35,18 @@ export class GraphGroup extends CContainer {
       stopDragging: () => this.#timeAxis.stopDragging(),
       zoom: (event) => this.#timeAxis.zoom({ event }),
     });
-    this.addChild(this.#countAxis, this.#timeAxis, this.#plot);
+    this.addChild(
+      this.#countAxis,
+      this.#timeAxis,
+      this.#plot,
+      this.#timeAxis.secondaryStripLayer,
+      this.#countAxis.secondaryStripLayer,
+      this.#timeAxis.primaryStripLayer,
+      this.#countAxis.primaryStripLayer,
+      this.#countAxis.labelLayer,
+      this.#timeAxis.labelLayer,
+      this.#plot.tooltipLayer
+    );
   }
 
   protected onUpdate(ticker: Ticker): void {
@@ -57,16 +68,18 @@ export class GraphGroup extends CContainer {
 
   setInitialTimeRange(start: number, end: number) {
     const game = globalThis.App.game!;
+    const horizontalPadding = getPanelHorizontalPadding();
     const viewStart = game.topLeftPosition.x;
     const viewEnd = game.bottomRightPosition.x;
     const graphStart =
       (viewStart + viewEnd) / 2 - GRAPH_AXIS_HORIZONTAL_RANGE / 2;
     const graphEnd = graphStart + GRAPH_AXIS_HORIZONTAL_RANGE;
     const leftFraction =
-      (viewStart + PANEL_PADDING * 2 - graphStart) /
+      (viewStart + horizontalPadding * 2 - graphStart) /
       GRAPH_AXIS_HORIZONTAL_RANGE;
     const rightFraction =
-      (graphEnd - (viewEnd - PANEL_PADDING * 2)) / GRAPH_AXIS_HORIZONTAL_RANGE;
+      (graphEnd - (viewEnd - horizontalPadding * 2)) /
+      GRAPH_AXIS_HORIZONTAL_RANGE;
     const dataSpan = Math.max(1000, end - start);
     const usableFraction = Math.max(0.01, 1 - leftFraction - rightFraction);
     const paddedSpan = dataSpan / usableFraction;
@@ -74,6 +87,10 @@ export class GraphGroup extends CContainer {
       start - paddedSpan * leftFraction,
       end + paddedSpan * rightFraction
     );
+  }
+
+  setHistoryBounds(start: number, end: number) {
+    this.#plot.setHistoryBounds(start, end);
   }
 
   setPointerEventsEnabled(enabled: boolean) {

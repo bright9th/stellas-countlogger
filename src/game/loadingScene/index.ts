@@ -2,7 +2,7 @@ import { Graphics, Ticker } from "pixi.js";
 import { COLORS } from "../../shared/constants/colors";
 import { CContainer } from "../../shared/components/pixijs/Container";
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from "../../shared/constants/canvas";
-import { SPINNER_WIDTH } from "./constants";
+import { SPINNER_WIDTH } from "./const";
 
 export class LoadingScene extends CContainer {
   #spinner: Graphics;

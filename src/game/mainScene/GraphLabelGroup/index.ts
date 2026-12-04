@@ -1,4 +1,4 @@
-import { Container, Text } from "pixi.js";
+import { Graphics, Text, Ticker } from "pixi.js";
 import { PANEL_PADDING } from "../const";
 import fitTextToHeight from "../../../shared/components/pixijs/Text/fitTextToHeight";
 import { TimeDetailGroup } from "./TimeDetailGroup";
@@ -9,14 +9,16 @@ import {
   DETAIL_GROUP_GAP,
   GRAPH_LABEL_TIME_TEXT,
   GRAPH_LABEL_TEXT_COLOR,
+  COUNT_LOADING_SPINNER_SIZE,
 } from "./const";
 import { NumberAnimator } from "../../../shared/NumberAnimator";
 import { MathUtils } from "../../../shared/MathUtils";
 import { Easing } from "../../../shared/MathUtils/Easing";
 import { CPUProfiler } from "../../../shared/CPUProfiler";
 import type { DetailTextUpdateTextParam } from "./TimeDetailGroup/type";
+import { CContainer } from "../../../shared/components/pixijs/Container";
 
-export class GraphLabelGroup extends Container {
+export class GraphLabelGroup extends CContainer {
   readonly #profiler = new CPUProfiler(false);
 
   readonly #countText = new Text({
@@ -42,6 +44,18 @@ export class GraphLabelGroup extends Container {
   readonly #timeTextPositionAnimator = new NumberAnimator();
   readonly #timeDetailPositionAnimator = new NumberAnimator();
   readonly #timeDetailScaleAnimator = new NumberAnimator();
+  readonly #countLoadingSpinner = new Graphics()
+    .rect(
+      -COUNT_LOADING_SPINNER_SIZE / 2,
+      -COUNT_LOADING_SPINNER_SIZE / 2,
+      COUNT_LOADING_SPINNER_SIZE,
+      COUNT_LOADING_SPINNER_SIZE
+    )
+    .stroke({
+      color: GRAPH_LABEL_TEXT_COLOR,
+      width: COUNT_LOADING_SPINNER_SIZE / 6.7,
+      alpha: 1,
+    });
 
   constructor() {
     super();
@@ -54,9 +68,11 @@ export class GraphLabelGroup extends Container {
     this.#timeText.anchor.set(0.5);
     this.#timeText.scale.y = 0.8;
     this.addChild(this.#timeText, this.#timeDetailGroup);
+    this.#countLoadingSpinner.visible = false;
+    this.addChild(this.#countLoadingSpinner);
 
     this.#initAnimation();
-    void this.update(true);
+    void this.updateLayout(true);
   }
 
   #initAnimation() {
@@ -109,7 +125,7 @@ export class GraphLabelGroup extends Container {
     this.#timeDetailScaleAnimator.setStartValue(0);
   }
 
-  update(resize: boolean = false) {
+  updateLayout(resize: boolean = false) {
     this.#profiler.begin();
 
     // -------------------- countText & countDetailGroup --------------------
@@ -217,11 +233,37 @@ export class GraphLabelGroup extends Container {
 
   updateTimeDetailText(param: DetailTextUpdateTextParam) {
     this.#timeDetailGroup.updateText(param);
-    this.update();
+    this.updateLayout();
   }
 
   setCountLoading(loading: boolean) {
     this.#countDetailGroup.setLoading(loading);
-    this.update();
+    this.#countLoadingSpinner.visible = loading;
+    this.updateLayout();
+    if (loading) this.#positionCountLoadingSpinner();
+  }
+
+  setMobile(mobile: boolean) {
+    this.#countText.visible = !mobile;
+    this.#countDetailGroup.setMobile(mobile);
+    this.#timeDetailGroup.setMobile(mobile);
+  }
+
+  protected onUpdate(ticker: Ticker) {
+    if (!this.#countDetailGroup.loading) return;
+    this.#positionCountLoadingSpinner();
+    this.#countLoadingSpinner.rotation += 0.02 * ticker.deltaTime;
+  }
+
+  get loadingSpinnerOverlay() {
+    return this.#countLoadingSpinner;
+  }
+
+  #positionCountLoadingSpinner() {
+    this.#countLoadingSpinner.position.set(
+      globalThis.App.game!.centerPosition.x,
+      globalThis.App.game!.centerPosition.y
+    );
+    this.#countLoadingSpinner.alpha = 0.5;
   }
 }

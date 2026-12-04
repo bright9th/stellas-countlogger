@@ -1,4 +1,5 @@
 import {
+  Container,
   FederatedPointerEvent,
   FederatedWheelEvent,
   Sprite,
@@ -6,7 +7,7 @@ import {
   Texture,
   Ticker,
 } from "pixi.js";
-import { PANEL_PADDING } from "../../../const";
+import { getPanelHorizontalPadding, PANEL_PADDING } from "../../../const";
 import { MathUtils } from "../../../../../shared/MathUtils";
 import { CContainer } from "../../../../../shared/components/pixijs/Container";
 import { NumberAnimator } from "../../../../../shared/NumberAnimator";
@@ -30,13 +31,16 @@ import type {
   GraphAxisOrientation,
   GraphAxisZoomParam,
 } from "./type";
-
 export class GraphAxis<Unit extends string = string> extends CContainer {
   readonly #profiler = new CPUProfiler(false);
 
   readonly #mask = new Sprite(Texture.WHITE);
   readonly #pointerArea = new Sprite({ zIndex: 10 });
-  readonly #strips: Sprite[] = [];
+  readonly #primaryStripLayer = new Container();
+  readonly #secondaryStripLayer = new Container();
+  readonly #labelLayer = new Container();
+  readonly #primaryStrips: Sprite[] = [];
+  readonly #secondaryStrips: Sprite[] = [];
   readonly #boxes: Sprite[] = [];
   readonly #texts: Text[] = [];
 
@@ -52,13 +56,34 @@ export class GraphAxis<Unit extends string = string> extends CContainer {
     return this.#pointerEventsEnabled;
   }
 
+  stopMotion() {
+    this.#moveAnimator.terminate();
+    this.#moveAnimator.setStartValue(0);
+    this.#scrollAnimator.terminate();
+    this.#scrollAnimator.setStartValue(0);
+    this.#dragging = false;
+    this.#moveAnimationTriggered = false;
+    this.#dragStart = 0;
+    this.#dragCurrent = 0;
+  }
+
+  get primaryStripLayer() {
+    return this.#primaryStripLayer;
+  }
+  get secondaryStripLayer() {
+    return this.#secondaryStripLayer;
+  }
+  get labelLayer() {
+    return this.#labelLayer;
+  }
+
   constructor(param: GraphAxisConstructorParam<Unit>) {
     super();
     this.#range = param.range;
     this.#orientation = param.orientation ?? "horizontal";
     this.#updateGraphLabel = param.updateGraphLabel;
+    this.#labelLayer.sortableChildren = true;
 
-    this.sortableChildren = true;
     this.addChild(this.#mask);
     globalThis.App.game!.container.on(
       "resize",
@@ -176,9 +201,10 @@ export class GraphAxis<Unit extends string = string> extends CContainer {
   protected onUpdate(ticker: Ticker) {
     const topLeftPosition = { ...globalThis.App.game!.topLeftPosition };
     const bottomRightPosition = { ...globalThis.App.game!.bottomRightPosition };
-    topLeftPosition.x += PANEL_PADDING;
+    const horizontalPadding = getPanelHorizontalPadding();
+    topLeftPosition.x += horizontalPadding;
     topLeftPosition.y += PANEL_PADDING;
-    bottomRightPosition.x -= PANEL_PADDING;
+    bottomRightPosition.x -= horizontalPadding;
     bottomRightPosition.y -= PANEL_PADDING;
     const axisPosition = this.#getAxisPosition(
       topLeftPosition,
@@ -251,27 +277,29 @@ export class GraphAxis<Unit extends string = string> extends CContainer {
     );
     this.#profiler.checkpoint("update-label");
 
-    // accounting for case where you zoom in so close there are no more secondary intervals to fetch
-    const lineIntervals =
-      secondaryIntervals.length === 0 ? primaryIntervals : secondaryIntervals;
-
     // create new instances when needed
-    while (this.#strips.length < lineIntervals.length) {
+    while (this.#primaryStrips.length < primaryIntervals.length) {
       const strip = new Sprite(Texture.WHITE);
-      strip.zIndex = 1;
       strip.tint = GRAPH_AXIS_LINE_COLOR;
       strip.mask = this.#mask;
-      this.#strips.push(strip);
-      this.addChild(strip);
+      this.#primaryStrips.push(strip);
+      this.#primaryStripLayer.addChild(strip);
+    }
+    while (this.#secondaryStrips.length < secondaryIntervals.length) {
+      const strip = new Sprite(Texture.WHITE);
+      strip.tint = GRAPH_AXIS_LINE_COLOR;
+      strip.mask = this.#mask;
+      this.#secondaryStrips.push(strip);
+      this.#secondaryStripLayer.addChild(strip);
     }
     while (this.#boxes.length < primaryIntervals.length) {
       const box = new Sprite(Texture.WHITE);
-      box.zIndex = 2;
+      box.zIndex = 1;
       box.anchor.set(0, 1);
       box.tint = GRAPH_AXIS_TEXTBOX_COLOR;
       box.mask = this.#mask;
       this.#boxes.push(box);
-      this.addChild(box);
+      this.#labelLayer.addChild(box);
     }
     while (this.#texts.length < primaryIntervals.length) {
       const text = new Text({
@@ -282,110 +310,106 @@ export class GraphAxis<Unit extends string = string> extends CContainer {
           fill: GRAPH_AXIS_TEXT_COLOR,
         },
       });
-      text.zIndex = 3;
+      text.zIndex = 2;
       text.anchor.set(0, 1);
       text.mask = this.#mask;
       this.#texts.push(text);
-      this.addChild(text);
+      this.#labelLayer.addChild(text);
     }
     this.#profiler.checkpoint("new-instances");
 
-    // update transform of all interval visual instances
-    let primaryI = primaryIntervals.length - 1;
-    let secondaryI = secondaryIntervals.length - 1;
-    for (
-      ;
-      secondaryI >= 0 || (secondaryIntervals.length === 0 && primaryI >= 0);
-      secondaryI--
-    ) {
-      const primaryInterval = primaryI >= 0 ? primaryIntervals[primaryI] : null;
-      const secondaryInterval =
-        secondaryI >= 0 ? secondaryIntervals[secondaryI] : null;
-      const isPrimaryDraw =
-        !secondaryInterval && primaryInterval
-          ? true
-          : primaryInterval?.value === secondaryInterval?.value;
+    const getPosition = (value: number) => {
+      const t = (value - startValue) / (endValue - startValue);
+      return this.#orientation === "horizontal"
+        ? MathUtils.lerp(
+            axisPosition.center - axisPosition.fullRange / 2,
+            axisPosition.center + axisPosition.fullRange / 2,
+            t
+          )
+        : MathUtils.lerp(
+            axisPosition.end - PANEL_PADDING,
+            axisPosition.start + PANEL_PADDING,
+            t
+          );
+    };
 
-      const interval = (secondaryInterval ?? primaryInterval)!;
-      const t = (interval.value - startValue) / (endValue - startValue);
-      const currentPosition =
-        this.#orientation === "horizontal"
-          ? MathUtils.lerp(
-              axisPosition.center - axisPosition.fullRange / 2,
-              axisPosition.center + axisPosition.fullRange / 2,
-              t
-            )
-          : MathUtils.lerp(
-              axisPosition.end - PANEL_PADDING,
-              axisPosition.start + PANEL_PADDING,
-              t
-            );
+    for (let i = 0; i < primaryIntervals.length; i += 1) {
+      const interval = primaryIntervals[i];
+      const currentPosition = getPosition(interval.value);
+      const text = this.#texts[i];
+      const box = this.#boxes[i];
+      const strip = this.#primaryStrips[i];
+      text.visible = box.visible = strip.visible = true;
+      text.text = interval.label;
 
-      if (isPrimaryDraw) {
-        const { label } = primaryInterval!;
-        const text = this.#texts[primaryI];
-        const box = this.#boxes[primaryI];
-        const strip =
-          this.#strips[
-            !secondaryInterval && primaryInterval ? primaryI : secondaryI
-          ];
-        primaryI--;
-        text.visible = box.visible = strip.visible = true;
-        text.text = label;
-
-        if (this.#orientation === "horizontal") {
-          text.position.set(
-            currentPosition + GRAPH_AXIS_LABEL_PADDING,
-            bottomRightPosition.y - GRAPH_AXIS_LABEL_PADDING
-          );
-          box.position.set(currentPosition, bottomRightPosition.y);
-          box.setSize(
-            text.width + GRAPH_AXIS_LABEL_PADDING * 2,
-            text.height + GRAPH_AXIS_LABEL_PADDING * 2
-          );
-          strip.anchor.set(0.5, 0);
-          strip.width = GRAPH_AXIS_LINE_WIDTH;
-          strip.alpha = 1;
-          strip.position.set(currentPosition, topLeftPosition.y);
-          strip.height = bottomRightPosition.y;
-        } else {
-          text.position.set(
-            topLeftPosition.x + GRAPH_AXIS_LABEL_PADDING,
-            currentPosition - GRAPH_AXIS_LABEL_PADDING
-          );
-          box.position.set(topLeftPosition.x, currentPosition);
-          box.setSize(
-            text.width + GRAPH_AXIS_LABEL_PADDING * 2,
-            text.height + GRAPH_AXIS_LABEL_PADDING * 2
-          );
-          strip.anchor.set(0, 0.5);
-          strip.height = GRAPH_AXIS_LINE_WIDTH;
-          strip.alpha = 1;
-          strip.position.set(topLeftPosition.x, currentPosition);
-          strip.width = bottomRightPosition.x;
-        }
+      if (this.#orientation === "horizontal") {
+        text.position.set(
+          currentPosition + GRAPH_AXIS_LABEL_PADDING,
+          bottomRightPosition.y - GRAPH_AXIS_LABEL_PADDING
+        );
+        box.position.set(currentPosition, bottomRightPosition.y);
+        box.setSize(
+          text.width + GRAPH_AXIS_LABEL_PADDING * 2,
+          text.height + GRAPH_AXIS_LABEL_PADDING * 2
+        );
+        strip.anchor.set(0.5, 0);
+        strip.width = GRAPH_AXIS_LINE_WIDTH;
+        strip.alpha = 1;
+        strip.position.set(currentPosition, topLeftPosition.y);
+        strip.height = bottomRightPosition.y;
       } else {
-        const strip = this.#strips[secondaryI];
-        strip.visible = true;
-        strip.alpha = 0.5;
-        if (this.#orientation === "horizontal") {
-          strip.anchor.set(0.5, 0);
-          strip.width = GRAPH_AXIS_LINE_WIDTH;
-          strip.position.set(currentPosition, topLeftPosition.y);
-          strip.height = bottomRightPosition.y;
-        } else {
-          strip.anchor.set(0, 0.5);
-          strip.height = GRAPH_AXIS_LINE_WIDTH;
-          strip.position.set(topLeftPosition.x, currentPosition);
-          strip.width = bottomRightPosition.x;
-        }
+        text.position.set(
+          topLeftPosition.x + GRAPH_AXIS_LABEL_PADDING,
+          currentPosition - GRAPH_AXIS_LABEL_PADDING
+        );
+        box.position.set(topLeftPosition.x, currentPosition);
+        box.setSize(
+          text.width + GRAPH_AXIS_LABEL_PADDING * 2,
+          text.height + GRAPH_AXIS_LABEL_PADDING * 2
+        );
+        strip.anchor.set(0, 0.5);
+        strip.height = GRAPH_AXIS_LINE_WIDTH;
+        strip.alpha = 1;
+        strip.position.set(topLeftPosition.x, currentPosition);
+        strip.width = bottomRightPosition.x;
+      }
+    }
+
+    const primaryValues = new Set(primaryIntervals.map(({ value }) => value));
+    let secondaryIndex = 0;
+    for (const interval of secondaryIntervals) {
+      const strip = this.#secondaryStrips[secondaryIndex];
+      secondaryIndex += 1;
+      if (primaryValues.has(interval.value)) {
+        strip.visible = false;
+        continue;
+      }
+      const currentPosition = getPosition(interval.value);
+      strip.visible = true;
+      strip.alpha = 0.5;
+      if (this.#orientation === "horizontal") {
+        strip.anchor.set(0.5, 0);
+        strip.width = GRAPH_AXIS_LINE_WIDTH;
+        strip.position.set(currentPosition, topLeftPosition.y);
+        strip.height = bottomRightPosition.y;
+      } else {
+        strip.anchor.set(0, 0.5);
+        strip.height = GRAPH_AXIS_LINE_WIDTH;
+        strip.position.set(topLeftPosition.x, currentPosition);
+        strip.width = bottomRightPosition.x;
       }
     }
     this.#profiler.checkpoint("draw-graph");
 
     // hide unused instances
-    for (let i = lineIntervals.length; i < this.#strips.length; i++)
-      this.#strips[i].visible = false;
+    for (let i = primaryIntervals.length; i < this.#primaryStrips.length; i++)
+      this.#primaryStrips[i].visible = false;
+    for (
+      let i = secondaryIntervals.length;
+      i < this.#secondaryStrips.length;
+      i++
+    )
+      this.#secondaryStrips[i].visible = false;
     for (let i = primaryIntervals.length; i < this.#boxes.length; i++)
       this.#boxes[i].visible = false;
     for (let i = primaryIntervals.length; i < this.#texts.length; i++)

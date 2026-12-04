@@ -97,10 +97,21 @@ export class TimeAxis extends CContainer {
   get range() {
     return { start: this.#timeRange.start, end: this.#timeRange.end };
   }
+  get primaryStripLayer() {
+    return this.#graphAxis.primaryStripLayer;
+  }
+  get secondaryStripLayer() {
+    return this.#graphAxis.secondaryStripLayer;
+  }
+  get labelLayer() {
+    return this.#graphAxis.labelLayer;
+  }
 
   setRange(start: number, end: number, duration = 800) {
     if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end)
       throw new Error("Time range must have finite, increasing bounds.");
+    this.#stopRangeAnimation();
+    this.#graphAxis.stopMotion();
     this.#centerAnimator.animate((start + end) / 2, duration);
     this.#spanAnimator.animate(end - start, duration);
   }

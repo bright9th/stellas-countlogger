@@ -6,11 +6,15 @@ import { GraphGroup } from "./GraphGroup";
 import type { Ticker } from "pixi.js";
 import { normalizeCountGraphRows } from "./GraphGroup/Plot/data";
 import { err } from "../../shared/log";
+import { ResetButton } from "./ResetButton";
+import { MOBILE_BREAKPOINT } from "./const";
 
 export class MainScene extends CContainer {
   #backgroundPanel: BackgroundPanel = null!;
   #graphLabelGroup: GraphLabelGroup = null!;
   #graphGroup: GraphGroup = null!;
+  #resetButton: ResetButton = null!;
+  #historyBounds: { start: number; end: number } | null = null;
   #historyReady = false;
   #queryTimer: ReturnType<typeof setTimeout> | null = null;
   #queryId = 0;
@@ -30,6 +34,11 @@ export class MainScene extends CContainer {
         this.#graphLabelGroup.updateTimeDetailText(param),
       onTimeRangeChange: (range) => this.#onTimeRangeChange(range),
     });
+    this.#resetButton = new ResetButton(() => {
+      if (!this.#historyBounds) return;
+      const { start, end } = this.#historyBounds;
+      this.#setHistoryTimeRange(start, end);
+    });
 
     // resize on event
     this.onResize = this.onResize.bind(this);
@@ -45,18 +54,24 @@ export class MainScene extends CContainer {
     this.addChild(
       this.#backgroundPanel,
       this.#graphLabelGroup,
-      this.#graphGroup
+      this.#graphGroup,
+      this.#graphLabelGroup.loadingSpinnerOverlay,
+      this.#resetButton
     );
     void this.#loadHistory();
   }
 
   protected onUpdate(ticker: Ticker): void {
     this.#graphGroup.update(ticker);
+    this.#graphLabelGroup.update(ticker);
   }
 
   onResize() {
     this.#backgroundPanel.draw();
-    this.#graphLabelGroup.update(true);
+    const mobile = window.innerWidth <= MOBILE_BREAKPOINT;
+    this.#graphLabelGroup.setMobile(mobile);
+    this.#graphLabelGroup.updateLayout(true);
+    this.#resetButton.updatePosition();
   }
 
   async #loadHistory(): Promise<void> {
@@ -84,10 +99,9 @@ export class MainScene extends CContainer {
       }
 
       this.#historyReady = true;
-      this.#graphGroup.setInitialTimeRange(
-        minimum,
-        maximum > minimum ? maximum : minimum + 1000
-      );
+      this.#historyBounds = { start: minimum, end: maximum };
+      this.#graphGroup.setHistoryBounds(minimum, maximum);
+      this.#setHistoryTimeRange(minimum, maximum);
     } catch (error) {
       err(
         "[COUNT_GRAPH:BOUNDS]",
@@ -96,6 +110,13 @@ export class MainScene extends CContainer {
       );
       this.#graphLabelGroup.setCountLoading(false);
     }
+  }
+
+  #setHistoryTimeRange(start: number, end: number) {
+    this.#graphGroup.setInitialTimeRange(
+      start,
+      end > start ? end : start + 1000
+    );
   }
 
   #onTimeRangeChange(range: { start: number; end: number }) {

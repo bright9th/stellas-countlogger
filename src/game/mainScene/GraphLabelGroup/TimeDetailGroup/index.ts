@@ -30,6 +30,8 @@ export class TimeDetailGroup extends Container {
   });
 
   #showTimeDetail = true;
+  #mobile = false;
+  #content: string | null = null;
   get showTimeDetail() {
     return this.#showTimeDetail;
   }
@@ -110,8 +112,16 @@ export class TimeDetailGroup extends Container {
     );
   }
   #setText(content: string | null) {
+    this.#content = content;
+    this.#applyText();
+  }
+  setMobile(mobile: boolean) {
+    this.#mobile = mobile;
+    this.#applyText();
+  }
+  #applyText() {
+    const content = this.#mobile ? null : this.#content;
     this.#showTimeDetail = !!content;
-    if (!content) return;
-    this.#text.text = content;
+    this.#text.text = content ?? "";
   }
 }

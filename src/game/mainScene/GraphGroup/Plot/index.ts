@@ -6,9 +6,8 @@ import {
   Rectangle,
   Text,
 } from "pixi.js";
-import { PANEL_PADDING } from "../../const";
+import { getPanelHorizontalPadding, PANEL_PADDING } from "../../const";
 import { COLORS } from "../../../../shared/constants/colors";
-import { DESIGN_WIDTH } from "../../../../shared/constants/canvas";
 import { GRAPH_AXIS_HORIZONTAL_RANGE } from "../shared/GraphAxis/const";
 import type { CountGraphPoint } from "./data";
 import {
@@ -29,6 +28,7 @@ type PointPosition = { x: number; y: number; point: CountGraphPoint };
 export class Plot extends Container {
   readonly #mask = new Graphics();
   readonly #drawing = new Graphics();
+  readonly #tooltipLayer = new Container();
   readonly #tooltipBackground = new Graphics();
   readonly #tooltipText = new Text({
     text: "",
@@ -41,6 +41,7 @@ export class Plot extends Container {
   });
   #points: CountGraphPoint[] = [];
   #positions: PointPosition[] = [];
+  #historyBounds: { start: number; end: number } | null = null;
   #callbacks: PlotCallbacks | null = null;
   #bounds = { left: 0, right: 0, top: 0, bottom: 0 };
   #plotBounds = { left: 0, right: 0, top: 0, bottom: 0 };
@@ -51,12 +52,8 @@ export class Plot extends Container {
     this.cursor = "move";
     this.#drawing.mask = this.#mask;
     this.#tooltipText.position.set(12, 10);
-    this.addChild(
-      this.#mask,
-      this.#drawing,
-      this.#tooltipBackground,
-      this.#tooltipText
-    );
+    this.#tooltipLayer.addChild(this.#tooltipBackground, this.#tooltipText);
+    this.addChild(this.#mask, this.#drawing);
     this.#tooltipBackground.visible = false;
     this.#tooltipText.visible = false;
     this.on("pointerdown", (event) => this.#callbacks?.startDragging(event));
@@ -83,18 +80,31 @@ export class Plot extends Container {
     this.#points = points;
   }
 
+  get tooltipLayer() {
+    return this.#tooltipLayer;
+  }
+
+  setHistoryBounds(start: number, end: number) {
+    this.#historyBounds = { start, end };
+  }
+
   get targetPointCount() {
+    const horizontalPadding = getPanelHorizontalPadding();
     return Math.max(
       1,
-      Math.floor((DESIGN_WIDTH - PANEL_PADDING * 4) / PLOT_TARGET_POINT_SPACING)
+      Math.floor(
+        (globalThis.App.game!.worldSize.x - horizontalPadding * 2) /
+          PLOT_TARGET_POINT_SPACING
+      )
     );
   }
 
   getCountRange(timeRange: { start: number; end: number }) {
     const topLeft = globalThis.App.game!.topLeftPosition;
     const bottomRight = globalThis.App.game!.bottomRightPosition;
-    const left = topLeft.x + PANEL_PADDING * 2;
-    const right = bottomRight.x - PANEL_PADDING * 2;
+    const horizontalPadding = getPanelHorizontalPadding() * 2;
+    const left = topLeft.x + horizontalPadding;
+    const right = bottomRight.x - horizontalPadding;
     const xStart = (left + right) / 2 - GRAPH_AXIS_HORIZONTAL_RANGE / 2;
     const values = this.#points
       .filter((point) => point.count !== null)
@@ -123,15 +133,16 @@ export class Plot extends Container {
   ) {
     const topLeft = globalThis.App.game!.topLeftPosition;
     const bottomRight = globalThis.App.game!.bottomRightPosition;
+    const horizontalPadding = getPanelHorizontalPadding();
     this.#bounds = {
-      left: topLeft.x + PANEL_PADDING,
-      right: bottomRight.x - PANEL_PADDING,
+      left: topLeft.x + horizontalPadding,
+      right: bottomRight.x - horizontalPadding,
       top: topLeft.y + PANEL_PADDING,
       bottom: bottomRight.y - PANEL_PADDING,
     };
     this.#plotBounds = {
-      left: topLeft.x + PANEL_PADDING * 2,
-      right: bottomRight.x - PANEL_PADDING * 2,
+      left: topLeft.x + horizontalPadding * 2,
+      right: bottomRight.x - horizontalPadding * 2,
       top: topLeft.y + PANEL_PADDING * 2,
       bottom: bottomRight.y - PANEL_PADDING * 2,
     };
@@ -171,11 +182,12 @@ export class Plot extends Container {
           (countRange.end - countRange.start)) *
           (this.#plotBounds.bottom - this.#plotBounds.top);
     }
-    this.#draw();
+    this.#draw(timeRange);
   }
 
-  #draw() {
+  #draw(timeRange: { start: number; end: number }) {
     this.#drawing.clear();
+    this.#drawHistoryBounds(timeRange);
     this.#drawNormalConnections();
 
     for (const { x, y, point } of this.#positions) {
@@ -191,6 +203,29 @@ export class Plot extends Container {
         this.#drawing
           .circle(x, y, PLOT_POINT_RADIUS * 0.45)
           .fill(COLORS.foreground);
+      }
+    }
+  }
+
+  #drawHistoryBounds(timeRange: { start: number; end: number }) {
+    if (!this.#historyBounds) return;
+    const xStart =
+      (this.#plotBounds.left + this.#plotBounds.right) / 2 -
+      GRAPH_AXIS_HORIZONTAL_RANGE / 2;
+    for (const timestamp of [
+      this.#historyBounds.start,
+      this.#historyBounds.end,
+    ]) {
+      const x =
+        xStart +
+        ((timestamp - timeRange.start) / (timeRange.end - timeRange.start)) *
+          GRAPH_AXIS_HORIZONTAL_RANGE;
+      if (x < this.#bounds.left || x > this.#bounds.right) continue;
+      for (let y = this.#plotBounds.top; y < this.#plotBounds.bottom; y += 9) {
+        this.#drawing
+          .moveTo(x, y)
+          .lineTo(x, Math.min(y + 4, this.#plotBounds.bottom))
+          .stroke({ width: 3, color: COLORS.dark, alpha: 1 });
       }
     }
   }

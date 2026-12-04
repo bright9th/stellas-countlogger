@@ -27,6 +27,7 @@ export class CountDetailGroup extends Container {
   });
 
   #loading = false;
+  #mobile = false;
   get loading() {
     return this.#loading;
   }
@@ -35,7 +36,6 @@ export class CountDetailGroup extends Container {
   get detailStaticWidth() {
     return this.#detailStaticWidth;
   }
-
   readonly #widthAnimator = new NumberAnimator();
 
   constructor() {
@@ -66,13 +66,27 @@ export class CountDetailGroup extends Container {
   setLoading(loading: boolean) {
     if (this.#loading === loading) return false;
     this.#loading = loading;
+    this.#text.text = loading && !this.#mobile ? COUNT_DETAIL_DEFAULT_TEXT : "";
     this.update(true);
     return true;
   }
 
+  setMobile(mobile: boolean) {
+    this.#mobile = mobile;
+    this.#text.text = this.#loading && !mobile ? COUNT_DETAIL_DEFAULT_TEXT : "";
+    this.#boxTop.visible = !mobile;
+    this.#boxBottom.visible = !mobile;
+  }
+
   update(resize: boolean = false): boolean {
     if (resize) fitTextToHeight(this.#text, PANEL_PADDING * 0.6);
-    if (!this.#loading) return this.#animate(0);
+    if (!this.#loading || !this.#text.text) {
+      this.#text.position.x = 0;
+      this.#detailStaticWidth = 0;
+      return this.#animate(0);
+    }
+
+    this.#text.position.x = 0;
 
     const newStaticWidth = this.#text.width + DETAIL_BOX_PAD * 2;
     if (
