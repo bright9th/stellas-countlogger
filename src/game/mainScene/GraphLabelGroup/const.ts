@@ -1,5 +1,5 @@
 import { COLORS } from "../../../shared/constants/colors";
-import { PANEL_PADDING } from "../constants";
+import { PANEL_PADDING } from "../const";
 
 export const GRAPH_LABEL_COUNT_TEXT = "C O U N T";
 export const GRAPH_LABEL_TIME_TEXT = "T I M E";

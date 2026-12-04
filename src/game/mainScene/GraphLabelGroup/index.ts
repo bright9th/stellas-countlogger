@@ -1,5 +1,5 @@
 import { Container, Text } from "pixi.js";
-import { PANEL_PADDING } from "../constants";
+import { PANEL_PADDING } from "../const";
 import fitTextToHeight from "../../../shared/components/pixijs/Text/fitTextToHeight";
 import { TimeDetailGroup } from "./TimeDetailGroup";
 import { CountDetailGroup } from "./CountDetailGroup";
@@ -9,7 +9,7 @@ import {
   DETAIL_GROUP_GAP,
   GRAPH_LABEL_TIME_TEXT,
   GRAPH_LABEL_TEXT_COLOR,
-} from "./constants";
+} from "./const";
 import { NumberAnimator } from "../../../shared/NumberAnimator";
 import { MathUtils } from "../../../shared/MathUtils";
 import { Easing } from "../../../shared/MathUtils/Easing";

@@ -6,7 +6,7 @@ import { COLORS } from "../../../../../shared/constants/colors";
 import {
   INTERVAL_DENSITY_MULTIPLIER,
   INTERVAL_DENSITY_MULTIPLIER_AT_DESIGN_WIDTH,
-} from "../../TimeAxis/TimeRange/format/constants";
+} from "../../TimeAxis/TimeRange/format/const";
 
 const GRAPH_AXIS_RANGE_SCALE =
   INTERVAL_DENSITY_MULTIPLIER / INTERVAL_DENSITY_MULTIPLIER_AT_DESIGN_WIDTH;

@@ -5,8 +5,8 @@ import { CContainer } from "../../../shared/components/pixijs/Container";
 import type { Ticker } from "pixi.js";
 import type { GraphGroupConstructorParam } from "./type";
 import type { CountGraphPoint } from "./Plot/data";
-import { PANEL_PADDING } from "../constants";
-import { GRAPH_AXIS_HORIZONTAL_RANGE } from "./shared/GraphAxis/constants";
+import { PANEL_PADDING } from "../const";
+import { GRAPH_AXIS_HORIZONTAL_RANGE } from "./shared/GraphAxis/const";
 
 export class GraphGroup extends CContainer {
   readonly #countAxis: CountAxis = null!;

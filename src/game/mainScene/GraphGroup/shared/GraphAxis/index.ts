@@ -6,7 +6,7 @@ import {
   Texture,
   Ticker,
 } from "pixi.js";
-import { PANEL_PADDING } from "../../../constants";
+import { PANEL_PADDING } from "../../../const";
 import { MathUtils } from "../../../../../shared/MathUtils";
 import { CContainer } from "../../../../../shared/components/pixijs/Container";
 import { NumberAnimator } from "../../../../../shared/NumberAnimator";
@@ -23,7 +23,7 @@ import {
   GRAPH_AXIS_VERTICAL_RANGE,
   SCROLL_DISTANCE_TO_TIME_RATIO,
   SCROLL_MULTIPLIER_RETENTION_RATIO,
-} from "./constants";
+} from "./const";
 import type {
   GraphAxisConstructorParam,
   GraphAxisLabelUpdate,

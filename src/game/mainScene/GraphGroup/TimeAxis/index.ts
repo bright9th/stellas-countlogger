@@ -15,7 +15,7 @@ import {
   TIME_RANGE_MAX_ZOOM_RANGE,
   TIME_RANGE_MIN_ZOOM_RANGE,
   TIME_RANGE_SCROLL_STEP,
-} from "./TimeRange/constants";
+} from "./TimeRange/const";
 
 export class TimeAxis extends CContainer {
   readonly #timeRange = new TimeRange(

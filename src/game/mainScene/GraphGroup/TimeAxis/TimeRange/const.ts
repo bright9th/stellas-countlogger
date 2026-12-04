@@ -2,7 +2,7 @@ import {
   INTERVAL_DENSITY_MULTIPLIER,
   INTERVAL_DENSITY_MULTIPLIER_AT_DESIGN_WIDTH,
   INTERVAL_LEVELS,
-} from "./format/constants";
+} from "./format/const";
 
 export const TIME_RANGE_SCROLL_STEP = 0.00001;
 export const TIME_RANGE_MIN_ZOOM_RANGE =

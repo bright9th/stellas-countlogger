@@ -1,5 +1,5 @@
 import { Container, Sprite, Text, Texture } from "pixi.js";
-import { PANEL_PADDING } from "../../constants";
+import { PANEL_PADDING } from "../../const";
 import fitTextToHeight from "../../../../shared/components/pixijs/Text/fitTextToHeight";
 import {
   COUNT_DETAIL_DEFAULT_TEXT,
@@ -9,7 +9,7 @@ import {
   DETAIL_BOX_WIDTH,
   DETAIL_WIDTH_ANIMATE_THRESHOLD,
   GRAPH_LABEL_TEXT_COLOR,
-} from "../constants";
+} from "../const";
 import { MathUtils } from "../../../../shared/MathUtils";
 import { Easing } from "../../../../shared/MathUtils/Easing";
 import { NumberAnimator } from "../../../../shared/NumberAnimator";

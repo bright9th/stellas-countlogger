@@ -1,4 +1,4 @@
-import { INTERVAL_LEVELS } from "./constants";
+import { INTERVAL_LEVELS } from "./const";
 import type { IntervalLabelLevel } from "./type";
 
 export function getLabelIntervalLevel(

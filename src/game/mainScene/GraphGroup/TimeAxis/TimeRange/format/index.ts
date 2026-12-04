@@ -1,4 +1,4 @@
-import { INTERVAL_DENSITY_MULTIPLIER } from "./constants";
+import { INTERVAL_DENSITY_MULTIPLIER } from "./const";
 import { getLabelIntervalLevel } from "./labelInterval";
 import { getFormatter } from "./formatter";
 import type { DateLabelInterval, DateLabelIntervalData } from "./type";

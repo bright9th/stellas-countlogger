@@ -1,6 +1,6 @@
 import { Graphics } from "pixi.js";
 import { COLORS } from "../../shared/constants/colors";
-import { PANEL_PADDING } from "./constants";
+import { PANEL_PADDING } from "./const";
 
 export class BackgroundPanel extends Graphics {
   draw() {

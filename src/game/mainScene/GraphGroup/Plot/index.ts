@@ -6,11 +6,16 @@ import {
   Rectangle,
   Text,
 } from "pixi.js";
-import { PANEL_PADDING } from "../../constants";
+import { PANEL_PADDING } from "../../const";
 import { COLORS } from "../../../../shared/constants/colors";
 import { DESIGN_WIDTH } from "../../../../shared/constants/canvas";
-import { GRAPH_AXIS_HORIZONTAL_RANGE } from "../shared/GraphAxis/constants";
+import { GRAPH_AXIS_HORIZONTAL_RANGE } from "../shared/GraphAxis/const";
 import type { CountGraphPoint } from "./data";
+import {
+  PLOT_TARGET_POINT_SPACING,
+  PLOT_POINT_RADIUS,
+  PLOT_HIT_RADIUS,
+} from "./const";
 
 type PlotCallbacks = {
   startDragging: (event: FederatedPointerEvent) => void;
@@ -20,10 +25,6 @@ type PlotCallbacks = {
 };
 
 type PointPosition = { x: number; y: number; point: CountGraphPoint };
-
-const POINT_RADIUS = 5;
-const HIT_RADIUS = 8;
-const TARGET_POINT_SPACING = 10;
 
 export class Plot extends Container {
   readonly #mask = new Graphics();
@@ -85,7 +86,7 @@ export class Plot extends Container {
   get targetPointCount() {
     return Math.max(
       1,
-      Math.floor((DESIGN_WIDTH - PANEL_PADDING * 4) / TARGET_POINT_SPACING)
+      Math.floor((DESIGN_WIDTH - PANEL_PADDING * 4) / PLOT_TARGET_POINT_SPACING)
     );
   }
 
@@ -184,10 +185,12 @@ export class Plot extends Container {
           .lineTo(x, this.#bounds.bottom)
           .stroke({ width: 3, color: 0xff0000, alpha: 1 });
       } else if (point.error === "comparison") {
-        this.#drawing.circle(x, y, POINT_RADIUS).fill(0xff0000);
+        this.#drawing.circle(x, y, PLOT_POINT_RADIUS).fill(0xff0000);
       } else {
-        this.#drawing.circle(x, y, POINT_RADIUS).fill(COLORS.accent);
-        this.#drawing.circle(x, y, POINT_RADIUS * 0.45).fill(COLORS.foreground);
+        this.#drawing.circle(x, y, PLOT_POINT_RADIUS).fill(COLORS.accent);
+        this.#drawing
+          .circle(x, y, PLOT_POINT_RADIUS * 0.45)
+          .fill(COLORS.foreground);
       }
     }
 
@@ -343,12 +346,14 @@ export class Plot extends Container {
       const { point } = position;
       if (point.error === "format") {
         if (
-          Math.abs(position.x - x) <= HIT_RADIUS &&
+          Math.abs(position.x - x) <= PLOT_HIT_RADIUS &&
           y >= this.#bounds.top &&
           y <= this.#bounds.bottom
         )
           return position;
-      } else if (Math.hypot(position.x - x, position.y - y) <= HIT_RADIUS) {
+      } else if (
+        Math.hypot(position.x - x, position.y - y) <= PLOT_HIT_RADIUS
+      ) {
         return position;
       }
     }
@@ -365,7 +370,7 @@ export class Plot extends Container {
           position.x,
           position.y
         );
-        if (distance <= HIT_RADIUS)
+        if (distance <= PLOT_HIT_RADIUS)
           return this.#distance(x, y, previous.x, previous.y) <
             this.#distance(x, y, position.x, position.y)
             ? previous
