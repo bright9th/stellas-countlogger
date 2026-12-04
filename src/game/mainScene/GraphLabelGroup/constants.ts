@@ -5,8 +5,10 @@ export const GRAPH_LABEL_COUNT_TEXT = "C O U N T";
 export const GRAPH_LABEL_TIME_TEXT = "T I M E";
 export const GRAPH_LABEL_TEXT_COLOR = COLORS.dark;
 
+export const COUNT_DETAIL_DEFAULT_TEXT = "Loading...";
 export const TIME_DETAIL_DEFAULT_TEXT = "Details...";
-export const TIME_DETAIL_GROUP_GAP = PANEL_PADDING * 0.5;
+
+export const DETAIL_GROUP_GAP = PANEL_PADDING * 0.5;
 
 export const DETAIL_BOX_WIDTH = 4;
 export const DETAIL_BOX_HEIGHT = PANEL_PADDING * 0.7;

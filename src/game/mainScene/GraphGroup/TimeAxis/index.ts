@@ -1,5 +1,8 @@
 import { Ticker } from "pixi.js";
+import { MathUtils } from "../../../../shared/MathUtils";
 import { CContainer } from "../../../../shared/components/pixijs/Container";
+import { NumberAnimator } from "../../../../shared/NumberAnimator";
+import { Easing } from "../../../../shared/MathUtils/Easing";
 import { GraphAxis } from "../shared/GraphAxis";
 import { TimeRange } from "./TimeRange";
 import type { IntervalUnit } from "./TimeRange/format/type";
@@ -21,6 +24,8 @@ export class TimeAxis extends CContainer {
     TIME_RANGE_MAX_ZOOM_RANGE
   );
   readonly #graphAxis: GraphAxis<IntervalUnit>;
+  readonly #centerAnimator = new NumberAnimator();
+  readonly #spanAnimator = new NumberAnimator();
 
   constructor(param: TimeAxisConstructorParam) {
     super();
@@ -56,6 +61,21 @@ export class TimeAxis extends CContainer {
       },
     });
     this.addChild(this.#graphAxis);
+
+    this.#centerAnimator.setFunc((startValue, targetValue, t) => {
+      const current = MathUtils.lerp(startValue, targetValue, Easing.out(t));
+      const span = this.#spanAnimator.currentValue!;
+      timeRange.setRange(current - span / 2, current + span / 2);
+      return current;
+    });
+    this.#spanAnimator.setFunc((startValue, targetValue, t) => {
+      const current = MathUtils.lerp(startValue, targetValue, Easing.out(t));
+      const center = this.#centerAnimator.currentValue!;
+      timeRange.setRange(center - current / 2, center + current / 2);
+      return current;
+    });
+    this.#centerAnimator.setStartValue(timeRange.center);
+    this.#spanAnimator.setStartValue(timeRange.span);
   }
 
   protected onUpdate(ticker: Ticker) {
@@ -66,9 +86,38 @@ export class TimeAxis extends CContainer {
     this.#graphAxis.setPointerEventsEnabled(enabled);
   }
   move(t: number) {
+    this.#stopRangeAnimation();
     this.#graphAxis.move(t);
   }
   zoom(param: GraphAxisZoomParam) {
+    this.#stopRangeAnimation();
     this.#graphAxis.zoom(param);
+  }
+
+  get range() {
+    return { start: this.#timeRange.start, end: this.#timeRange.end };
+  }
+
+  setRange(start: number, end: number, duration = 800) {
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end)
+      throw new Error("Time range must have finite, increasing bounds.");
+    this.#centerAnimator.animate((start + end) / 2, duration);
+    this.#spanAnimator.animate(end - start, duration);
+  }
+
+  startDragging(event: Parameters<GraphAxis["startDragging"]>[0]) {
+    this.#stopRangeAnimation();
+    this.#graphAxis.startDragging(event);
+  }
+  globalDragging(event: Parameters<GraphAxis["globalDragging"]>[0]) {
+    this.#graphAxis.globalDragging(event);
+  }
+  stopDragging() {
+    this.#graphAxis.stopDragging();
+  }
+
+  #stopRangeAnimation() {
+    this.#centerAnimator.terminate();
+    this.#spanAnimator.terminate();
   }
 }

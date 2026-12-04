@@ -5,15 +5,15 @@ export type QueryPredicateResult<T extends QueryParamOption> =
   | { result: "success"; data: QueryData<T> }
   | { result: "failed"; reasons: unknown[] };
 
-export type QueryPredicateIndex = <T extends QueryParamOption>(
+export type QueryPredicateIndex = (
   connection: AsyncDuckDBConnection,
-  queryParam: T
-) => Promise<QueryPredicateResult<T>>;
+  queryParam: QueryParamOption
+) => Promise<QueryPredicateResult<QueryParamOption>>;
 
-export type QueryPredicate = <T extends QueryParamOption>(
+export type QueryPredicate = (
   connection: AsyncDuckDBConnection,
-  queryParam: T
-) => Promise<{ result: "skipped" } | QueryPredicateResult<T>>;
+  queryParam: QueryParamOption
+) => Promise<{ result: "skipped" } | QueryPredicateResult<QueryParamOption>>;
 
 export type QueryIndex = {
   queryPredicate: QueryPredicate;

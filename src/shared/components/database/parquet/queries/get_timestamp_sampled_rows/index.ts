@@ -9,7 +9,7 @@ import type {
 const index: QueryIndex = {
   queryPredicate: async (connection, queryParam: QueryParamOption) => {
     if (queryParam.queryType !== "get_timestamp_sampled_rows")
-      return { result: "skipped", data: null };
+      return { result: "skipped" };
 
     const { table_name, target_count } = queryParam.params;
     if (!Number.isInteger(target_count) || target_count < 1) {

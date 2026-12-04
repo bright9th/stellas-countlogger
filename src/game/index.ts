@@ -77,7 +77,7 @@ export class Game {
 
   start(): void {
     this.#container.removeChild(this.#currentScene);
-    this.#app.ticker.remove(this.#currentScene.update, this.#currentScene); // TODO make custom class extends Container
+    this.#app.ticker.remove(this.#currentScene.update, this.#currentScene);
 
     const mainScene = (this.#currentScene = new MainScene());
     this.#container.addChild(mainScene);

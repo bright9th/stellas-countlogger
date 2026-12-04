@@ -1,5 +1,8 @@
 import { Ticker } from "pixi.js";
+import { MathUtils } from "../../../../shared/MathUtils";
 import { CContainer } from "../../../../shared/components/pixijs/Container";
+import { NumberAnimator } from "../../../../shared/NumberAnimator";
+import { Easing } from "../../../../shared/MathUtils/Easing";
 import { GraphAxis } from "../shared/GraphAxis";
 import { CountRange } from "./CountRange";
 import {
@@ -16,6 +19,8 @@ export class CountAxis extends CContainer {
     COUNT_RANGE_MAX_ZOOM_RANGE
   );
   readonly #graphAxis: GraphAxis;
+  readonly #centerAnimator = new NumberAnimator();
+  readonly #spanAnimator = new NumberAnimator();
 
   constructor() {
     super();
@@ -35,10 +40,29 @@ export class CountAxis extends CContainer {
       pointerEventsEnabled: false,
     });
     this.addChild(this.#graphAxis);
+
+    this.#centerAnimator.setFunc((startValue, targetValue, t) => {
+      const current = MathUtils.lerp(startValue, targetValue, Easing.out(t));
+      const span = this.#spanAnimator.currentValue!;
+      this.#countRange.setRange(current - span / 2, current + span / 2);
+      return current;
+    });
+    this.#spanAnimator.setFunc((startValue, targetValue, t) => {
+      const current = MathUtils.lerp(startValue, targetValue, Easing.out(t));
+      const center = this.#centerAnimator.currentValue!;
+      this.#countRange.setRange(center - current / 2, center + current / 2);
+      return current;
+    });
+    this.#centerAnimator.setStartValue(this.#countRange.center);
+    this.#spanAnimator.setStartValue(this.#countRange.span);
   }
 
   protected onUpdate(ticker: Ticker) {
     this.#graphAxis.update(ticker);
+  }
+
+  get range() {
+    return { start: this.#countRange.start, end: this.#countRange.end };
   }
 
   move(t: number) {
@@ -46,5 +70,26 @@ export class CountAxis extends CContainer {
   }
   zoom(param: GraphAxisZoomParam) {
     this.#graphAxis.zoom(param);
+  }
+
+  setRange(start: number, end: number, duration = 500) {
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end)
+      throw new Error("Count range must have finite, increasing bounds.");
+    const center = (start + end) / 2;
+    const span = end - start;
+    if (
+      this.#centerAnimator.targetValue === center &&
+      this.#spanAnimator.targetValue === span
+    )
+      return;
+    if (
+      !this.#centerAnimator.hasAnimation &&
+      !this.#spanAnimator.hasAnimation &&
+      this.#centerAnimator.currentValue === center &&
+      this.#spanAnimator.currentValue === span
+    )
+      return;
+    this.#centerAnimator.animate(center, duration);
+    this.#spanAnimator.animate(span, duration);
   }
 }

@@ -1,8 +1,15 @@
 import type { QueryIndex, QueryPredicateIndex } from "./type";
 import get_modulo_id_rows from "./get_modulo_id_rows";
 import get_timestamp_sampled_rows from "./get_timestamp_sampled_rows";
+import get_count_graph_rows from "./get_count_graph_rows";
+import get_count_graph_bounds from "./get_count_graph_bounds";
 
-const index: QueryIndex[] = [get_modulo_id_rows, get_timestamp_sampled_rows];
+const index: QueryIndex[] = [
+  get_modulo_id_rows,
+  get_timestamp_sampled_rows,
+  get_count_graph_rows,
+  get_count_graph_bounds,
+];
 
 export const queryIndex: QueryPredicateIndex = async (
   connection,
@@ -17,10 +24,7 @@ export const queryIndex: QueryPredicateIndex = async (
         reasons: result.reasons,
       };
     }
-    return {
-      result: "success",
-      data: result.data,
-    };
+    return result;
   }
   return {
     result: "failed",

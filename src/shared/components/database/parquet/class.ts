@@ -86,6 +86,6 @@ export class DatabaseClient {
       return null;
     }
     log("[DATABASE:QUERY]", "Success for type:", queryParam.queryType);
-    return result.data;
+    return result.data as QueryData<T>;
   }
 }

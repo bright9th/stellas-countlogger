@@ -46,6 +46,14 @@ export abstract class AxisRange {
     this.#rangeChanged = true;
   }
 
+  setRange(start: number, end: number) {
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end)
+      throw new Error("Axis range must have finite, increasing bounds.");
+    this._start = start;
+    this._end = end;
+    this.#rangeChanged = true;
+  }
+
   zoom(multiplier: number, t: number) {
     if (multiplier === 0) return;
     t = MathUtils.clamp(t, -1, 1);

@@ -316,9 +316,8 @@ export class GraphAxis<Unit extends string = string> extends CContainer {
               t
             )
           : MathUtils.lerp(
-              // text can stack more in this axis so dense them
-              axisPosition.center + axisPosition.fullRange / 4,
-              axisPosition.center - axisPosition.fullRange / 4,
+              axisPosition.end - PANEL_PADDING,
+              axisPosition.start + PANEL_PADDING,
               t
             );
 

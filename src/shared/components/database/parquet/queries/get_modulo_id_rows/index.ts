@@ -6,7 +6,7 @@ import type { GetModuloIdRowsData, GetModuloIdRowsParam } from "./type";
 const index: QueryIndex = {
   queryPredicate: async (connection, queryParam: QueryParamOption) => {
     if (queryParam.queryType !== "get_modulo_id_rows")
-      return { result: "skipped", data: null };
+      return { result: "skipped" };
 
     const { table_name, modulo, limit } = queryParam.params;
     if (!Number.isInteger(modulo)) {

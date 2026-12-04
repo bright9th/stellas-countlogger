@@ -1,17 +1,21 @@
-import testGetMessages from "./testGetMessages";
-import { CountGraph } from "./countGraph";
 import { CContainer } from "../../shared/components/pixijs/Container";
 import { BackgroundPanel } from "./BackgroundPanel";
 import { COLORS } from "../../shared/constants/colors";
 import { GraphLabelGroup } from "./GraphLabelGroup";
 import { GraphGroup } from "./GraphGroup";
 import type { Ticker } from "pixi.js";
+import { normalizeCountGraphRows } from "./GraphGroup/Plot/data";
+import { err } from "../../shared/log";
 
 export class MainScene extends CContainer {
   #backgroundPanel: BackgroundPanel = null!;
   #graphLabelGroup: GraphLabelGroup = null!;
   #graphGroup: GraphGroup = null!;
-  #graph: CountGraph = null!;
+  #historyReady = false;
+  #queryTimer: ReturnType<typeof setTimeout> | null = null;
+  #queryId = 0;
+  #queryInFlight = false;
+  #latestRange: { start: number; end: number } | null = null;
 
   constructor() {
     super();
@@ -24,8 +28,8 @@ export class MainScene extends CContainer {
     this.#graphGroup = new GraphGroup({
       updateGraphLabel: (param) =>
         this.#graphLabelGroup.updateTimeDetailText(param),
+      onTimeRangeChange: (range) => this.#onTimeRangeChange(range),
     });
-    this.#graph = new CountGraph();
 
     // resize on event
     this.onResize = this.onResize.bind(this);
@@ -38,14 +42,12 @@ export class MainScene extends CContainer {
     });
 
     // hierarchy
-    this.#graph.alpha = 0;
     this.addChild(
       this.#backgroundPanel,
       this.#graphLabelGroup,
-      this.#graphGroup,
-      this.#graph
+      this.#graphGroup
     );
-    void this.#loadData();
+    void this.#loadHistory();
   }
 
   protected onUpdate(ticker: Ticker): void {
@@ -57,8 +59,84 @@ export class MainScene extends CContainer {
     this.#graphLabelGroup.update(true);
   }
 
-  async #loadData(): Promise<void> {
-    const rows = await testGetMessages();
-    this.#graph.setData(rows);
+  async #loadHistory(): Promise<void> {
+    this.#graphLabelGroup.setCountLoading(true);
+    try {
+      const bounds = await globalThis.App.db!.query({
+        queryType: "get_count_graph_bounds",
+        params: {},
+      });
+      if (!bounds) {
+        this.#graphLabelGroup.setCountLoading(false);
+        return;
+      }
+
+      const minimum = Number(bounds.minimum_timestamp);
+      const maximum = Number(bounds.maximum_timestamp);
+      if (
+        bounds.minimum_timestamp === null ||
+        bounds.maximum_timestamp === null ||
+        !Number.isFinite(minimum) ||
+        !Number.isFinite(maximum)
+      ) {
+        this.#graphLabelGroup.setCountLoading(false);
+        return;
+      }
+
+      this.#historyReady = true;
+      this.#graphGroup.setInitialTimeRange(
+        minimum,
+        maximum > minimum ? maximum : minimum + 1000
+      );
+    } catch (error) {
+      err(
+        "[COUNT_GRAPH:BOUNDS]",
+        "Could not load count history bounds:",
+        error
+      );
+      this.#graphLabelGroup.setCountLoading(false);
+    }
+  }
+
+  #onTimeRangeChange(range: { start: number; end: number }) {
+    if (!this.#historyReady) return;
+    this.#latestRange = range;
+    this.#queryId += 1;
+    this.#scheduleRangeLoad();
+  }
+
+  #scheduleRangeLoad() {
+    if (this.#queryTimer !== null) return;
+    this.#queryTimer = setTimeout(() => {
+      this.#queryTimer = null;
+      if (this.#queryInFlight || !this.#latestRange) return;
+      void this.#loadRange(this.#latestRange, this.#queryId);
+    }, 100);
+  }
+
+  async #loadRange(range: { start: number; end: number }, queryId: number) {
+    this.#queryInFlight = true;
+    this.#graphLabelGroup.setCountLoading(true);
+    try {
+      const rows = await globalThis.App.db!.query({
+        queryType: "get_count_graph_rows",
+        params: {
+          start_timestamp: range.start,
+          end_timestamp: range.end,
+          target_count: this.#graphGroup.targetPointCount,
+        },
+      });
+      if (queryId !== this.#queryId || !rows) return;
+      this.#graphGroup.setData(normalizeCountGraphRows(rows));
+    } catch (error) {
+      err("[COUNT_GRAPH:DATA]", "Could not load count graph data:", error);
+    } finally {
+      this.#queryInFlight = false;
+      if (queryId === this.#queryId) {
+        this.#graphLabelGroup.setCountLoading(false);
+      } else {
+        this.#scheduleRangeLoad();
+      }
+    }
   }
 }

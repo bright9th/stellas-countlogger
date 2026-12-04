@@ -4,6 +4,9 @@ import { Plot } from "./Plot";
 import { CContainer } from "../../../shared/components/pixijs/Container";
 import type { Ticker } from "pixi.js";
 import type { GraphGroupConstructorParam } from "./type";
+import type { CountGraphPoint } from "./Plot/data";
+import { PANEL_PADDING } from "../constants";
+import { GRAPH_AXIS_HORIZONTAL_RANGE } from "./shared/GraphAxis/constants";
 
 export class GraphGroup extends CContainer {
   readonly #countAxis: CountAxis = null!;
@@ -18,17 +21,64 @@ export class GraphGroup extends CContainer {
     super();
 
     this.#countAxis = new CountAxis();
-    this.#timeAxis = new TimeAxis({ updateGraphLabel: param.updateGraphLabel });
+    this.#timeAxis = new TimeAxis({
+      updateGraphLabel: (update) => {
+        param.updateGraphLabel(update);
+        const range = this.#timeAxis.range;
+        param.onTimeRangeChange(range);
+      },
+    });
     this.#plot = new Plot();
+    this.#plot.setCallbacks({
+      startDragging: (event) => this.#timeAxis.startDragging(event),
+      globalDragging: (event) => this.#timeAxis.globalDragging(event),
+      stopDragging: () => this.#timeAxis.stopDragging(),
+      zoom: (event) => this.#timeAxis.zoom({ event }),
+    });
     this.addChild(this.#countAxis, this.#timeAxis, this.#plot);
   }
 
   protected onUpdate(ticker: Ticker): void {
     this.#timeAxis.update(ticker);
+    const timeRange = this.#timeAxis.range;
+    const countRange = this.#plot.getCountRange(timeRange);
+    if (countRange) this.#countAxis.setRange(countRange.start, countRange.end);
     this.#countAxis.update(ticker);
+    this.#plot.update(timeRange, this.#countAxis.range);
+  }
+
+  setData(points: CountGraphPoint[]) {
+    this.#plot.setData(points);
+  }
+
+  get targetPointCount() {
+    return this.#plot.targetPointCount;
+  }
+
+  setInitialTimeRange(start: number, end: number) {
+    const game = globalThis.App.game!;
+    const viewStart = game.topLeftPosition.x;
+    const viewEnd = game.bottomRightPosition.x;
+    const graphStart =
+      (viewStart + viewEnd) / 2 - GRAPH_AXIS_HORIZONTAL_RANGE / 2;
+    const graphEnd = graphStart + GRAPH_AXIS_HORIZONTAL_RANGE;
+    const leftFraction =
+      (viewStart + PANEL_PADDING * 2 - graphStart) /
+      GRAPH_AXIS_HORIZONTAL_RANGE;
+    const rightFraction =
+      (graphEnd - (viewEnd - PANEL_PADDING * 2)) / GRAPH_AXIS_HORIZONTAL_RANGE;
+    const dataSpan = Math.max(1000, end - start);
+    const usableFraction = Math.max(0.01, 1 - leftFraction - rightFraction);
+    const paddedSpan = dataSpan / usableFraction;
+    this.#timeAxis.setRange(
+      start - paddedSpan * leftFraction,
+      end + paddedSpan * rightFraction
+    );
   }
 
   setPointerEventsEnabled(enabled: boolean) {
+    this.#pointerEventsEnabled = enabled;
     this.#timeAxis.setPointerEventsEnabled(enabled);
+    this.#plot.setPointerEventsEnabled(enabled);
   }
 }

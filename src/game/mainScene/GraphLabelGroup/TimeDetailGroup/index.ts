@@ -21,7 +21,7 @@ export class TimeDetailGroup extends Container {
   readonly #boxLeft = new Sprite(Texture.WHITE);
   readonly #boxRight = new Sprite(Texture.WHITE);
   readonly #textMask = new Sprite(Texture.WHITE);
-  readonly #timeDetailText = new Text({
+  readonly #text = new Text({
     text: TIME_DETAIL_DEFAULT_TEXT,
     style: {
       fontFamily: "sans-serif",
@@ -44,8 +44,8 @@ export class TimeDetailGroup extends Container {
   constructor() {
     super();
 
-    this.#timeDetailText.anchor.set(0.5);
-    this.#timeDetailText.mask = this.#textMask;
+    this.#text.anchor.set(0.5);
+    this.#text.mask = this.#textMask;
     this.#textMask.anchor.set(0.5);
 
     this.#boxLeft.anchor.set(0.5);
@@ -53,12 +53,7 @@ export class TimeDetailGroup extends Container {
     this.#boxRight.anchor.set(0.5);
     this.#boxRight.tint = GRAPH_LABEL_TEXT_COLOR;
 
-    this.addChild(
-      this.#timeDetailText,
-      this.#textMask,
-      this.#boxLeft,
-      this.#boxRight
-    );
+    this.addChild(this.#text, this.#textMask, this.#boxLeft, this.#boxRight);
 
     this.#widthAnimator.setFunc((startValue, targetValue, t) => {
       const current = MathUtils.lerp(startValue, targetValue, Easing.out(t));
@@ -72,13 +67,10 @@ export class TimeDetailGroup extends Container {
   }
 
   update(resize: boolean = false): boolean {
-    if (!this.#showTimeDetail) {
-      return this.#animate(null);
-    }
+    if (!this.#showTimeDetail) return this.#animate(0);
+    if (resize) fitTextToHeight(this.#text, PANEL_PADDING * 0.6);
 
-    if (resize) fitTextToHeight(this.#timeDetailText, PANEL_PADDING * 0.6);
-
-    const newStaticWidth = this.#timeDetailText.width + DETAIL_BOX_PAD * 2;
+    const newStaticWidth = this.#text.width + DETAIL_BOX_PAD * 2;
     if (
       !resize &&
       Math.abs(this.#detailStaticWidth - newStaticWidth) <=
@@ -89,8 +81,7 @@ export class TimeDetailGroup extends Container {
 
     return this.#animate(this.#detailStaticWidth);
   }
-  #animate(width: number | null): boolean {
-    if (!width) width = 0;
+  #animate(width: number): boolean {
     if (width === this.#widthAnimator.targetValue) return false;
     this.#widthAnimator.animate(width, DETAIL_BOX_ANIMATION_MS);
     return true;
@@ -121,6 +112,6 @@ export class TimeDetailGroup extends Container {
   #setText(content: string | null) {
     this.#showTimeDetail = !!content;
     if (!content) return;
-    this.#timeDetailText.text = content;
+    this.#text.text = content;
   }
 }

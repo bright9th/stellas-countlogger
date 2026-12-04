@@ -2,10 +2,11 @@ import { Container, Text } from "pixi.js";
 import { PANEL_PADDING } from "../constants";
 import fitTextToHeight from "../../../shared/components/pixijs/Text/fitTextToHeight";
 import { TimeDetailGroup } from "./TimeDetailGroup";
+import { CountDetailGroup } from "./CountDetailGroup";
 import {
   GRAPH_LABEL_COUNT_TEXT,
   DETAIL_BOX_ANIMATION_MS,
-  TIME_DETAIL_GROUP_GAP,
+  DETAIL_GROUP_GAP,
   GRAPH_LABEL_TIME_TEXT,
   GRAPH_LABEL_TEXT_COLOR,
 } from "./constants";
@@ -25,6 +26,11 @@ export class GraphLabelGroup extends Container {
       fill: GRAPH_LABEL_TEXT_COLOR,
     },
   });
+  readonly #countDetailGroup = new CountDetailGroup();
+  readonly #countTextPositionAnimator = new NumberAnimator();
+  readonly #countDetailPositionAnimator = new NumberAnimator();
+  readonly #countDetailScaleAnimator = new NumberAnimator();
+
   readonly #timeText = new Text({
     text: GRAPH_LABEL_TIME_TEXT,
     style: {
@@ -33,7 +39,6 @@ export class GraphLabelGroup extends Container {
     },
   });
   readonly #timeDetailGroup = new TimeDetailGroup();
-
   readonly #timeTextPositionAnimator = new NumberAnimator();
   readonly #timeDetailPositionAnimator = new NumberAnimator();
   readonly #timeDetailScaleAnimator = new NumberAnimator();
@@ -42,9 +47,9 @@ export class GraphLabelGroup extends Container {
     super();
 
     this.#countText.anchor.set(0.5);
-    this.#countText.rotation = -Math.PI / 2;
     this.#countText.scale.y = 0.8;
-    this.addChild(this.#countText);
+    this.#countText.rotation = this.#countDetailGroup.rotation = -Math.PI / 2;
+    this.addChild(this.#countText, this.#countDetailGroup);
 
     this.#timeText.anchor.set(0.5);
     this.#timeText.scale.y = 0.8;
@@ -55,30 +60,47 @@ export class GraphLabelGroup extends Container {
   }
 
   #initAnimation() {
+    this.#countTextPositionAnimator.setFunc((startValue, targetValue, t) => {
+      const current = MathUtils.lerp(startValue, targetValue, Easing.out(t));
+      const countGroupCentreX =
+        globalThis.App.game!.topLeftPosition.x + PANEL_PADDING / 2;
+      this.#countText.position.set(countGroupCentreX, current);
+      return current;
+    });
+    this.#countTextPositionAnimator.setStartValue(
+      globalThis.App.game!.centerPosition.y
+    );
+    this.#countDetailPositionAnimator.setFunc((startValue, targetValue, t) => {
+      const current = MathUtils.lerp(startValue, targetValue, Easing.out(t));
+      const countGroupCentreX =
+        globalThis.App.game!.topLeftPosition.x + PANEL_PADDING / 2;
+      this.#countDetailGroup.position.set(countGroupCentreX, current);
+      return current;
+    });
+    this.#countDetailScaleAnimator.setFunc((startValue, targetValue, t) => {
+      const current = MathUtils.lerp(startValue, targetValue, Easing.out(t));
+      this.#countDetailGroup.scale.set(current, 1);
+      return current;
+    });
+    this.#countDetailScaleAnimator.setStartValue(0);
+
     this.#timeTextPositionAnimator.setFunc((startValue, targetValue, t) => {
       const current = MathUtils.lerp(startValue, targetValue, Easing.out(t));
-      const topLeftPosition = globalThis.App.game!.topLeftPosition;
-      const worldSize = globalThis.App.game!.worldSize;
       const timeGroupCentreY =
-        topLeftPosition.y + worldSize.y - PANEL_PADDING / 2;
+        globalThis.App.game!.bottomRightPosition.y - PANEL_PADDING / 2;
       this.#timeText.position.set(current, timeGroupCentreY);
       return current;
     });
-    const topLeftPosition = globalThis.App.game!.topLeftPosition;
-    const worldSize = globalThis.App.game!.worldSize;
-    const timeGroupCentreX = topLeftPosition.x + worldSize.x / 2;
-    this.#timeTextPositionAnimator.setStartValue(timeGroupCentreX);
-
+    this.#timeTextPositionAnimator.setStartValue(
+      globalThis.App.game!.centerPosition.x
+    );
     this.#timeDetailPositionAnimator.setFunc((startValue, targetValue, t) => {
       const current = MathUtils.lerp(startValue, targetValue, Easing.out(t));
-      const topLeftPosition = globalThis.App.game!.topLeftPosition;
-      const worldSize = globalThis.App.game!.worldSize;
       const timeGroupCentreY =
-        topLeftPosition.y + worldSize.y - PANEL_PADDING / 2;
+        globalThis.App.game!.bottomRightPosition.y - PANEL_PADDING / 2;
       this.#timeDetailGroup.position.set(current, timeGroupCentreY);
       return current;
     });
-
     this.#timeDetailScaleAnimator.setFunc((startValue, targetValue, t) => {
       const current = MathUtils.lerp(startValue, targetValue, Easing.out(t));
       this.#timeDetailGroup.scale.set(current, 1);
@@ -90,68 +112,105 @@ export class GraphLabelGroup extends Container {
   update(resize: boolean = false) {
     this.#profiler.begin();
 
-    const topLeftPosition = globalThis.App.game!.topLeftPosition;
-    const worldSize = globalThis.App.game!.worldSize;
-    this.#profiler.checkpoint("get-game-position");
+    // -------------------- countText & countDetailGroup --------------------
 
-    // -------------------- countText --------------------
+    const countGroupCentreY = globalThis.App.game!.centerPosition.y;
 
     if (resize) fitTextToHeight(this.#countText, PANEL_PADDING * 0.7);
     this.#profiler.checkpoint("count-text-height");
 
-    this.#countText.position.set(
-      topLeftPosition.x + PANEL_PADDING / 2,
-      topLeftPosition.y + worldSize.y / 2
+    // HACK the result won't fucking turn true, so let it update on any trigger
+    // const countDetailUpdateResult = this.#countDetailGroup.update(resize);
+    this.#countDetailGroup.update(resize);
+    this.#profiler.checkpoint("count-detail-update");
+    // if (countDetailUpdateResult || true) {
+    // set start value when running update() for the first time
+    // start folded (loading = false)
+    if (this.#countDetailPositionAnimator.currentValue === null)
+      this.#countDetailPositionAnimator.setStartValue(
+        countGroupCentreY - this.#countText.width / 2
+      );
+
+    if (this.#countDetailGroup.loading) {
+      const countGroupSplitY =
+        (this.#countDetailGroup.detailStaticWidth - this.#countText.width) / 2;
+      this.#countTextPositionAnimator.animate(
+        countGroupCentreY +
+          countGroupSplitY +
+          (this.#countText.width + DETAIL_GROUP_GAP) / 2,
+        DETAIL_BOX_ANIMATION_MS
+      );
+      this.#countDetailPositionAnimator.animate(
+        countGroupCentreY +
+          countGroupSplitY -
+          (this.#countDetailGroup.detailStaticWidth + DETAIL_GROUP_GAP) / 2,
+        DETAIL_BOX_ANIMATION_MS
+      );
+      console.log(countGroupCentreY, countGroupSplitY);
+    } else {
+      this.#countTextPositionAnimator.animate(
+        countGroupCentreY,
+        DETAIL_BOX_ANIMATION_MS
+      );
+      this.#countDetailPositionAnimator.animate(
+        countGroupCentreY - this.#countText.width / 2,
+        DETAIL_BOX_ANIMATION_MS
+      );
+    }
+    this.#countDetailScaleAnimator.animate(
+      this.#countDetailGroup.loading ? 1 : 0,
+      DETAIL_BOX_ANIMATION_MS
     );
+    // }
     this.#profiler.checkpoint("count-text-transform");
 
-    const timeGroupCentreX = topLeftPosition.x + worldSize.x / 2;
-
     // -------------------- timeText & timeDetailGroup --------------------
+
+    const timeGroupCentreX = globalThis.App.game!.centerPosition.x;
 
     if (resize) fitTextToHeight(this.#timeText, PANEL_PADDING * 0.7);
     this.#profiler.checkpoint("time-text-height");
 
-    const detailUpdateResult = this.#timeDetailGroup.update(resize);
+    const timeDetailUpdateResult = this.#timeDetailGroup.update(resize);
     this.#profiler.checkpoint("time-detail-update");
-    if (!detailUpdateResult) return;
+    if (timeDetailUpdateResult) {
+      // set start value when running update() for the first time
+      // start folded (showTimeDetail = false)
+      if (this.#timeDetailPositionAnimator.currentValue === null)
+        this.#timeDetailPositionAnimator.setStartValue(
+          timeGroupCentreX + this.#timeText.width / 2
+        );
 
-    // set start value when running update() for the first time
-    // start folded (showTimeDetail = false)
-    if (this.#timeDetailPositionAnimator.currentValue === null)
-      this.#timeDetailPositionAnimator.setStartValue(
-        timeGroupCentreX + this.#timeText.width / 2
-      );
-
-    if (this.#timeDetailGroup.showTimeDetail) {
-      const timeGroupSplitX =
-        (this.#timeText.width - this.#timeDetailGroup.detailStaticWidth) / 2;
-      this.#timeTextPositionAnimator.animate(
-        timeGroupCentreX +
-          timeGroupSplitX -
-          (this.#timeText.width + TIME_DETAIL_GROUP_GAP) / 2,
-        DETAIL_BOX_ANIMATION_MS
-      );
-      this.#timeDetailPositionAnimator.animate(
-        timeGroupCentreX +
-          timeGroupSplitX +
-          (this.#timeDetailGroup.detailStaticWidth + TIME_DETAIL_GROUP_GAP) / 2,
-        DETAIL_BOX_ANIMATION_MS
-      );
-    } else {
-      this.#timeTextPositionAnimator.animate(
-        timeGroupCentreX,
-        DETAIL_BOX_ANIMATION_MS
-      );
-      this.#timeDetailPositionAnimator.animate(
-        timeGroupCentreX + this.#timeText.width / 2,
+      if (this.#timeDetailGroup.showTimeDetail) {
+        const timeGroupSplitX =
+          (this.#timeText.width - this.#timeDetailGroup.detailStaticWidth) / 2;
+        this.#timeTextPositionAnimator.animate(
+          timeGroupCentreX +
+            timeGroupSplitX -
+            (this.#timeText.width + DETAIL_GROUP_GAP) / 2,
+          DETAIL_BOX_ANIMATION_MS
+        );
+        this.#timeDetailPositionAnimator.animate(
+          timeGroupCentreX +
+            timeGroupSplitX +
+            (this.#timeDetailGroup.detailStaticWidth + DETAIL_GROUP_GAP) / 2,
+          DETAIL_BOX_ANIMATION_MS
+        );
+      } else {
+        this.#timeTextPositionAnimator.animate(
+          timeGroupCentreX,
+          DETAIL_BOX_ANIMATION_MS
+        );
+        this.#timeDetailPositionAnimator.animate(
+          timeGroupCentreX + this.#timeText.width / 2,
+          DETAIL_BOX_ANIMATION_MS
+        );
+      }
+      this.#timeDetailScaleAnimator.animate(
+        this.#timeDetailGroup.showTimeDetail ? 1 : 0,
         DETAIL_BOX_ANIMATION_MS
       );
     }
-    this.#timeDetailScaleAnimator.animate(
-      this.#timeDetailGroup.showTimeDetail ? 1 : 0,
-      DETAIL_BOX_ANIMATION_MS
-    );
     this.#profiler.checkpoint("time-detail-animate");
 
     this.#profiler.logRecordString("label-group-update");
@@ -159,6 +218,11 @@ export class GraphLabelGroup extends Container {
 
   updateTimeDetailText(param: DetailTextUpdateTextParam) {
     this.#timeDetailGroup.updateText(param);
+    this.update();
+  }
+
+  setCountLoading(loading: boolean) {
+    this.#countDetailGroup.setLoading(loading);
     this.update();
   }
 }
