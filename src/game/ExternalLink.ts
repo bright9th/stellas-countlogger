@@ -36,22 +36,49 @@ export class ExternalLink extends Sprite {
       image.src = `${import.meta.env.BASE_URL}${this.#imageName}`;
       await image.decode();
 
-      if (this.#color === null) {
-        this.texture = Texture.from(image);
-      } else {
-        const canvas = document.createElement("canvas");
-        canvas.width = image.naturalWidth;
-        canvas.height = image.naturalHeight;
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("Could not create a canvas context.");
+      const canvas = document.createElement("canvas");
+      canvas.width = this.#size;
+      canvas.height = this.#size;
 
-        context.drawImage(image, 0, 0);
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Could not create a canvas context.");
+
+      // circular clipping
+      context.beginPath();
+      context.arc(
+        this.#size / 2,
+        this.#size / 2,
+        this.#size / 2,
+        0,
+        Math.PI * 2
+      );
+      context.clip();
+
+      // cover the entire square canvas while preserving aspect ratio
+      const scale = Math.max(
+        this.#size / image.naturalWidth,
+        this.#size / image.naturalHeight
+      );
+
+      const width = image.naturalWidth * scale;
+      const height = image.naturalHeight * scale;
+
+      context.drawImage(
+        image,
+        (this.#size - width) / 2,
+        (this.#size - height) / 2,
+        width,
+        height
+      );
+
+      // tint
+      if (this.#color !== null) {
         context.globalCompositeOperation = "source-in";
         context.fillStyle = `#${this.#color.toString(16).padStart(6, "0")}`;
-        context.fillRect(0, 0, canvas.width, canvas.height);
-
-        this.texture = Texture.from(canvas);
+        context.fillRect(0, 0, this.#size, this.#size);
       }
+
+      this.texture = Texture.from(canvas);
       this.width = this.#size;
       this.height = this.#size;
       this.visible = true;
